@@ -145,7 +145,7 @@ export default function HeroPhone() {
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-center text-left">
+    <div aria-hidden="true" className="hand-wrap pointer-events-none absolute inset-0 flex items-end justify-center text-left">
       {/* The photo is 1121 by 1403; shown 700 tall, its screen sits at (139, 63), 276 by 598. */}
       <div className="hand-stage relative h-[700px] w-[559px] shrink-0">
         <div className="absolute left-[139px] top-[63px] flex h-[598px] w-[276px] flex-col overflow-hidden rounded-[34px] bg-[#f1f3f7] px-3 pt-[38px]">
