@@ -105,6 +105,7 @@ Vardaan uses Cloudflare in four places:
 - **Web research.** Prices, comparisons and how-tos, summarised and read back to you.
 - **Google Calendar.** Check your schedule and book events, with a Meet link if you want one.
 - **Gmail.** Search and read your inbox: "Any unread emails from my professor?"
+- **Coding tasks by phone.** "Fix the login bug while I'm out." Vardaan hands it to a coding agent in your GitHub repo, calls you when the pull request is ready, and merges only when you say yes.
 - **Weather.** Today's weather or the forecast for any place.
 - **Memory.** Remembers your city, contacts and preferences. You can see and delete everything it knows.
 - **Emergency alerts.** "Alert my emergency contact" emails them straight away.
@@ -159,7 +160,7 @@ automatically if one is out of credit or fails.
 | AI | Any OpenAI-compatible API: OpenAI, Groq and Gemini, with automatic fallback |
 | Voice and telephony | Sarvam Voice Agents (speech in Indian languages, outbound and inbound calls, webhooks) |
 | Web search | Tavily or Brave, with a DuckDuckGo fallback that needs no key |
-| Integrations | Google Calendar and Gmail (OAuth), SMTP email |
+| Integrations | Google Calendar and Gmail (OAuth), GitHub with the Claude Code GitHub Action, SMTP email |
 | Auth | HMAC-signed session cookies, scrypt password hashing |
 | Storage | Cloudflare D1 on Workers, JSON for local development (`data/db.json`) |
 | Hosting | Cloudflare Workers via OpenNext, deployed by Workers Builds on every push |
@@ -214,6 +215,7 @@ Open [http://localhost:3000](http://localhost:3000), create an account, and give
 | `npm run phone` | Starts the app **and** the tunnel, prints the URLs for Sarvam, and rings your phone when you press Enter |
 | `npm run tunnel` | Starts only the ngrok tunnel, for use alongside `npm run dev` |
 | `npm run build` | Production build |
+| `npm run test:d1` / `test:github` / `test:worker` | D1 storage, the GitHub coding-task flow, and the packaged Worker |
 | `npm start` | Runs the production build |
 
 ---
@@ -238,6 +240,7 @@ All settings live in `.env.local`. See [.env.example](.env.example) for the full
 | `PUBLIC_URL` | Phone calls | Public HTTPS address Sarvam can reach (your ngrok static domain locally) |
 | `NGROK_AUTHTOKEN` | Phone calls | Used by `npm run tunnel` and `npm run phone` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Google Calendar and Gmail |
+| `GITHUB_WEBHOOK_SECRET` | Optional | Instant call-backs when the coding agent finishes (GitHub repository webhook) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional | Sending email over SMTP |
 | `NEXT_PUBLIC_SITE_URL` | Production | Canonical site URL |
 | `APP_TIMEZONE` | Optional | Time zone for reminders and calendar (default `Asia/Kolkata`) |
@@ -260,6 +263,15 @@ Step-by-step guide: **[docs/SARVAM_SETUP.md](docs/SARVAM_SETUP.md)**.
 Step-by-step guide: **[docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md)**.
 
 Create a Google OAuth client, add the keys, then open **Settings → Apps → Connect Google**.
+
+### GitHub coding tasks
+
+Step-by-step guide: **[docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)**.
+
+1. Install the Claude Code GitHub Action in your repository.
+2. Create a fine-grained token for that repository (Contents, Issues and Pull requests: read and write; Actions: read).
+3. Open **Integrations → GitHub → Set up**, and paste the repository and the token.
+4. Call Vardaan: "Add a dark mode toggle to the settings page, I'm heading out." It opens an issue for the agent, calls you back when the pull request is ready, and merges it when you say yes.
 
 ---
 
@@ -323,6 +335,9 @@ All routes are under `/api` and need a signed-in session unless noted.
 | `GET` / `POST` | `/api/profile` | Phone number, call language and emergency contact |
 | `GET` | `/api/google/connect`, `/api/google/callback` | Connect Google (OAuth) |
 | `POST` | `/api/google/disconnect` | Disconnect Google |
+| `POST` | `/api/github/connect`, `/api/github/disconnect` | Link or unlink a GitHub repository |
+| `POST` | `/api/github/webhook` | GitHub nudge when a coding job changes (signed with `GITHUB_WEBHOOK_SECRET`) |
+| `POST` | `/api/tasks/:id/merge` | Approve and merge a coding task's pull request |
 | `POST` | `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | Accounts |
 
 ---
@@ -346,7 +361,7 @@ The separate waitlist endpoint still uses its local file.
    isolated local D1 databases. For interactive preview, set a local
    `AUTH_SECRET` in the ignored `.dev.vars` file, run
    `npx wrangler d1 migrations apply vardaan-db --local`, then `npm run preview`.
-3. Apply `migrations/0001_vardaan.sql` to the intended database. With Wrangler,
+3. Apply the migrations in `migrations/` to the intended database. With Wrangler,
    use `npx wrangler d1 migrations apply vardaan-db --remote` after checking
    the account. The migration keeps existing tables and rows, adding missing
    tables and indexes. Check existing columns if you created tables manually.
@@ -408,8 +423,8 @@ Built by **Fantastic 4**.
 | Name | Role |
 |---|---|
 | Souradeep Pradhan | Frontend Developer |
-| Soyuz | Full Stack Engineer |
-| Sattwik | Database Manager |
+| Sattwik Das | Database Manager |
+| Soyuz Paul | Full Stack Engineer |
 
 Contact: [fantastic4.team.dev@gmail.com](mailto:fantastic4.team.dev@gmail.com)
 

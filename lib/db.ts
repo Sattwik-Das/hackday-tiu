@@ -18,7 +18,38 @@ export type User = {
   emergencyEmail?: string;
   /** Google account linked for Calendar and Gmail. Server-side only: never send to the browser. */
   google?: GoogleLink;
+  /** GitHub repository linked for coding tasks. Server-side only: never send to the browser. */
+  github?: GitHubLink;
   createdAt: string;
+};
+
+export type GitHubLink = {
+  /** GitHub login of the token's owner. */
+  login: string;
+  /** Personal access token (fine-grained) with contents, issues and pull requests access. */
+  token: string;
+  /** "owner/name" */
+  repo: string;
+  defaultBranch: string;
+  connectedAt: string;
+};
+
+/** A coding job handed to the coding agent in the user's repo (see lib/github.ts). */
+export type CodeJob = {
+  repo: string;
+  issueNumber: number;
+  issueUrl: string;
+  /** queued: the agent is working. pr_open: a pull request waits for approval. replied: answered without code. */
+  state: "queued" | "pr_open" | "merged" | "replied" | "failed";
+  branch?: string;
+  prNumber?: number;
+  prUrl?: string;
+  prTitle?: string;
+  changedFiles?: number;
+  additions?: number;
+  deletions?: number;
+  startedAt: string;
+  checkedAt?: string;
 };
 
 export type GoogleLink = {
@@ -55,6 +86,8 @@ export type Task = {
   drafts: Draft[];
   summary?: string;
   error?: string;
+  /** Set when the task is a coding job in the user's GitHub repo. */
+  code?: CodeJob;
   createdAt: string;
   updatedAt: string;
 };
@@ -183,8 +216,11 @@ type Table = keyof Data;
 type RecordOf<K extends Table> = Data[K][number];
 type Filter<K extends Table> = Partial<RecordOf<K>>;
 
-const jsonFields = new Set(["google", "steps", "answers", "drafts", "turns", "taskIds"]);
-const column = (key: string) => key === "google" ? "google_data" : key.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
+const jsonFields = new Set(["google", "github", "code", "steps", "answers", "drafts", "turns", "taskIds"]);
+// Columns whose names don't follow camelCase -> snake_case.
+const RENAMED: Record<string, string> = { google: "google_data", github: "github_data", code: "code_job" };
+const FIELD_OF = Object.fromEntries(Object.entries(RENAMED).map(([k, v]) => [v, k]));
+const column = (key: string) => RENAMED[key] ?? key.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
 type Value = string | number | null;
 type Row = Record<string, Value>;
 
@@ -200,7 +236,7 @@ function decode<K extends Table>(row: Row): RecordOf<K> {
   const obj: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(row)) {
     if (value === null) continue;
-    const key = name === "google_data" ? "google" : name.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+    const key = FIELD_OF[name] ?? name.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
     obj[key] = jsonFields.has(key) ? JSON.parse(String(value)) : value;
   }
   return obj as RecordOf<K>;

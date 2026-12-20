@@ -1,6 +1,7 @@
 import { change, find, dueReminders, activeCalls, now, type CallLog } from "@/lib/db";
 import { startCall } from "@/lib/phone";
 import { sarvamCallsConfigured } from "@/lib/sarvam-calls";
+import { checkCodeTasks } from "@/lib/github";
 
 // Background loop on the server: when a reminder comes due, Vardaan phones the user about it.
 // Runs inside the long-lived Node server (npm run dev / npm start). Serverless hosts need a cron
@@ -59,5 +60,6 @@ export function startScheduler() {
   g.__vardaanScheduler = setInterval(() => {
     void callDueReminders().catch(() => {});
     void expireStuckCalls().catch(() => {});
+    void checkCodeTasks().catch(() => {});
   }, EVERY_MS);
 }

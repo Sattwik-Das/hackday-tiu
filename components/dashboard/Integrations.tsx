@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { api } from "@/components/dashboard/api";
 import BrandLogo, { type Brand, type Glyph } from "@/components/dashboard/BrandLogo";
 
 // The services Vardaan connects to, with live status from /api/status and how to set each one up.
@@ -14,10 +15,11 @@ export type IntegrationStatus = {
   email: boolean;
   search?: string;
   google?: { configured: boolean; connected: boolean; email: string | null };
+  github?: { connected: boolean; repo: string | null; login: string | null };
 };
 
 type State = "connected" | "available" | "soon";
-type Group = "Core" | "Apps" | "Knowledge";
+type Group = "Core" | "Apps" | "Developer" | "Knowledge";
 
 type Integration = {
   id: string;
@@ -30,6 +32,8 @@ type Integration = {
   state: State;
   detail?: string;
   setup?: { steps: string[]; env?: string[] };
+  /** Connected from the dashboard itself, not from .env.local. */
+  connect?: "github";
 };
 
 function build(s: IntegrationStatus | null): Integration[] {
@@ -105,6 +109,24 @@ function build(s: IntegrationStatus | null): Integration[] {
       },
     },
     {
+      id: "github",
+      name: "GitHub",
+      by: "Claude Code agent",
+      body: "\"Fix the login bug while I'm out.\" Vardaan hands coding work in your repo to a coding agent, calls you when the pull request is ready, and merges only when you say yes.",
+      group: "Developer",
+      brand: "github",
+      state: s?.github?.connected ? "connected" : "available",
+      detail: s?.github?.connected ? `${s.github.repo} · as ${s.github.login}` : undefined,
+      connect: "github",
+      setup: {
+        steps: [
+          "Install the Claude Code GitHub Action in your repository (docs/GITHUB_SETUP.md): run /install-github-app in Claude Code, or add the workflow file and an ANTHROPIC_API_KEY secret",
+          "Create a fine-grained token for that repository with Contents, Issues and Pull requests set to Read and write, and Actions set to Read",
+          "Paste the repository and the token below",
+        ],
+      },
+    },
+    {
       id: "whatsapp",
       name: "WhatsApp",
       by: "Meta",
@@ -155,10 +177,80 @@ const BADGE: Record<State, { label: string; className: string }> = {
 const GROUPS: { id: Group; sub: string }[] = [
   { id: "Core", sub: "What Vardaan needs to think and to call you." },
   { id: "Apps", sub: "Your calendar, inbox and messaging." },
+  { id: "Developer", sub: "Coding work in your repositories." },
   { id: "Knowledge", sub: "Live information from the web." },
 ];
 
-export default function Integrations({ status }: { status: IntegrationStatus | null }) {
+function GitHubConnect({ connected, onChange }: { connected: boolean; onChange?: () => void }) {
+  const [token, setToken] = useState("");
+  const [repo, setRepo] = useState("");
+  const [pending, setPending] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function run(path: string, body?: object) {
+    setPending(true);
+    setErr("");
+    try {
+      await api(path, { method: "POST", body: body ? JSON.stringify(body) : undefined });
+      setToken("");
+      onChange?.();
+    } catch (error) {
+      setErr((error as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (connected) {
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-3 pl-8">
+        <button
+          onClick={() => confirm("Disconnect GitHub? Vardaan forgets the token.") && run("/api/github/disconnect")}
+          disabled={pending}
+          className="h-8 cursor-pointer rounded-[9px] border border-white/[0.12] px-3 text-[12.5px] text-ink/70 transition hover:border-[#ff6b5e]/40 hover:text-[#ffb4a8] disabled:opacity-50"
+        >
+          Disconnect GitHub
+        </button>
+        {err && <p className="text-[12px] text-[#ffb4a8]">{err}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run("/api/github/connect", { token, repo });
+      }}
+      className="mt-4 grid gap-2.5 pl-8 sm:grid-cols-[1fr_1fr_auto]"
+    >
+      <input
+        value={repo}
+        onChange={(e) => setRepo(e.target.value)}
+        placeholder="owner/repository"
+        autoComplete="off"
+        spellCheck={false}
+        className="auth-input h-10 min-w-0 rounded-[10px] px-3 font-mono text-[13px] text-ink outline-none"
+      />
+      <input
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+        placeholder="github_pat_…"
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        className="auth-input h-10 min-w-0 rounded-[10px] px-3 font-mono text-[13px] text-ink outline-none"
+      />
+      <button disabled={pending || !token.trim() || !repo.trim()} className="waitlist-button h-10 cursor-pointer rounded-[10px] px-4 text-[13px] disabled:opacity-50">
+        {pending ? "Checking…" : "Connect"}
+      </button>
+      {err && <p className="text-[12px] text-[#ffb4a8] sm:col-span-3">{err}</p>}
+      <p className="text-[11.5px] leading-[17px] text-ink/40 sm:col-span-3">The token stays on the server and is never shown again. Vardaan checks it can write to the repository before saving.</p>
+    </form>
+  );
+}
+
+export default function Integrations({ status, onChange }: { status: IntegrationStatus | null; onChange?: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const items = build(status);
   const live = items.filter((i) => i.state !== "soon");
@@ -235,6 +327,7 @@ export default function Integrations({ status }: { status: IntegrationStatus | n
                               </li>
                             ))}
                           </ol>
+                          {it.connect === "github" && <GitHubConnect connected={it.state === "connected"} onChange={onChange} />}
                           {it.setup.env && (
                             <div className="mt-3 flex flex-wrap gap-1.5 pl-8">
                               {it.setup.env.map((e) => (

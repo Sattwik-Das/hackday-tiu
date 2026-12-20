@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { getPlatformProxy } from "wrangler";
@@ -26,6 +27,12 @@ test("Vardaan signup, dashboard and call data on an isolated local D1", async t 
   assert.equal((await health()).status, 503);
   await migrate();
   await migrate();
+  // Later migrations add columns, so they run once, in order.
+  const later = readdirSync("migrations").filter(f => f.endsWith(".sql") && f !== "0001_vardaan.sql").sort();
+  for (const file of later) {
+    const sql = readFileSync(join("migrations", file), "utf8");
+    await db.batch(sql.split(";").filter(s => s.trim()).map(s => db.prepare(s)));
+  }
 
   assert.equal((await health()).status, 200);
   const body = { name: "Test", email: "Test@example.org", password: "sample only" };
@@ -55,6 +62,19 @@ test("Vardaan signup, dashboard and call data on an isolated local D1", async t 
   assert.deepEqual((await find("users", { id: user.id }))?.google?.scopes, ["scope"]);
   await change("users", user.id, u => { delete u.google; });
   assert.equal((await find("users", { id: user.id }))?.google, undefined);
+  await change("users", user.id, u => {
+    u.github = { login: "octocat", token: "test", repo: "octocat/hello", defaultBranch: "main", connectedAt: createdAt };
+  });
+  assert.equal((await find("users", { id: user.id }))?.github?.repo, "octocat/hello");
+  await insert("tasks", { ...owner, id: "code", request: "fix the bug", status: "working", steps: [], drafts: [], answers: [],
+    code: { repo: "octocat/hello", issueNumber: 7, issueUrl: "https://github.com/octocat/hello/issues/7", state: "queued", startedAt: createdAt },
+    createdAt, updatedAt: createdAt });
+  await change("tasks", "code", t => { t.code!.state = "pr_open"; t.code!.prNumber = 8; }, user.id);
+  const coded = await find("tasks", { id: "code" });
+  assert.equal(coded?.code?.prNumber, 8);
+  assert.equal(coded?.code?.state, "pr_open");
+  await change("users", user.id, u => { delete u.github; });
+  assert.equal((await find("users", { id: user.id }))?.github, undefined);
   await insert("tasks", { ...owner, id: "t", request: "draft", status: "planning",
     createdAt, updatedAt: createdAt, steps: [], drafts: [], answers: [] });
   await change("tasks", "t", task => { task.status = "failed"; }, "other");

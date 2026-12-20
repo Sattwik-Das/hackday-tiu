@@ -1,5 +1,5 @@
 import { getPlatformProxy, unstable_dev } from "wrangler";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -9,8 +9,10 @@ import assert from "node:assert/strict";
 const persistTo = mkdtempSync(join(tmpdir(), "vardaan-d1-"));
 const proxy = await getPlatformProxy({ persist: { path: join(persistTo, "v3") }, envFiles: [] });
 try {
-  const sql = readFileSync("migrations/0001_vardaan.sql", "utf8");
-  await proxy.env.DB.batch(sql.split(";").filter(s => s.trim()).map(s => proxy.env.DB.prepare(s)));
+  for (const file of readdirSync("migrations").filter(f => f.endsWith(".sql")).sort()) {
+    const sql = readFileSync(join("migrations", file), "utf8");
+    await proxy.env.DB.batch(sql.split(";").filter(s => s.trim()).map(s => proxy.env.DB.prepare(s)));
+  }
 } finally {
   await proxy.dispose();
 }

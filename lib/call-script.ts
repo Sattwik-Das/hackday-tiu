@@ -10,6 +10,9 @@ export function openingLine(call: Pick<CallLog, "reason" | "direction">, name?: 
   if (call.reason.startsWith("Task result:")) {
     return `Hi ${first}, this is Vardaan, your AI assistant. I'm calling because you asked me to help with: ${call.reason.slice(12).trim()}. Is this a good time to go over the results?`;
   }
+  if (call.reason.startsWith("Code ready:")) {
+    return `Hi ${first}, this is Vardaan, your AI assistant. The code changes you asked for are done: ${call.reason.slice(11).trim()}. The pull request is ready. Should I merge it, or would you like to review it first?`;
+  }
   if (call.reason === "Call me") return `Hi ${first}, this is Vardaan, your AI assistant. What can I help you with today?`;
   return `Hi ${first}, this is Vardaan, your AI assistant. I'm calling about: ${call.reason}. Is this a good time?`;
 }

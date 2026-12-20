@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { activeStatuses } from "@/lib/db";
 import { provider } from "@/lib/llm";
 import { sarvamCallsConfigured } from "@/lib/sarvam-calls";
 import { expireStuckCalls } from "@/lib/scheduler";
+import { checkCodeTasks } from "@/lib/github";
 
 // GET /api/agent/status — the agent's current disposition for the signed-in user.
 // Returns whether the agent is idle, actively working on tasks, or on a call.
@@ -13,6 +14,9 @@ export async function GET() {
 
   // The dashboard polls this, so a call whose result never came back is closed as soon as it's due.
   await expireStuckCalls(user.id);
+  // Coding jobs are checked against GitHub here too (at most every 25 s each), so the call-back
+  // happens even on hosts without the background scheduler.
+  after(() => checkCodeTasks(user.id).catch(() => {}));
   const { activeTasks, activeCalls } = await activeStatuses(user.id);
 
   let agentStatus: string;
