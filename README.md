@@ -1,7 +1,5 @@
 <div align="center">
 
-![Vardaan: the AI agent you can call for anything. HackDay TIU, Best Use of Cloudflare track](docs/banner.jpg)
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/tiu-logo-white.png"><img src="public/images/logos/tiu-logo-dark.png" alt="Techno India University" height="44"></picture>
   &nbsp;&nbsp;&nbsp;
