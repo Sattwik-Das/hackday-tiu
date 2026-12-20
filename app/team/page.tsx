@@ -5,7 +5,7 @@ import SectionPage from "@/components/SectionPage";
 export const metadata: Metadata = {
   title: "Team",
   description:
-    "Vardaan is built by Fantastic 4: frontend, backend and full stack, AI/ML, and database engineering under one roof.",
+    "Vardaan is built by Fantastic 4: frontend, full stack and database engineering under one roof.",
   alternates: { canonical: "/team" },
 };
 
@@ -21,15 +21,9 @@ const TEAM: { name: string; role: string; photo: string; links: Links }[] = [
     links: { website: "", github: "https://github.com/pradhan-not-found", linkedin: "" },
   },
   {
-    name: "Aniruddha Das",
-    role: "Backend & Full Stack Engineer",
-    photo: "/images/team/aniruddha.png",
-    links: { website: "", github: "", linkedin: "" },
-  },
-  {
-    name: "Sampurna",
-    role: "AI/ML Engineer",
-    photo: "/images/team/sampurna.png",
+    name: "Soyuz",
+    role: "Full Stack Engineer",
+    photo: "/images/team/soyuz.png",
     links: { website: "", github: "", linkedin: "" },
   },
   {
@@ -113,10 +107,10 @@ export default function Team() {
     <SectionPage
       eyebrow="Team"
       title="Built by Fantastic 4."
-      intro="Four engineers across frontend, backend, AI/ML and data, building the agent we wish our own families had."
+      intro="Three engineers across frontend, full stack and data, building the agent we wish our own families had."
       scene="poppies"
     >
-      <div className="nav-grid grid grid-cols-2 border-l border-t lg:grid-cols-4">
+      <div className="nav-grid grid grid-cols-1 border-l border-t sm:grid-cols-3">
         {TEAM.map((member, i) => (
           <div key={member.name} className="nav-grid min-w-0 border-b border-r p-3 sm:p-5 lg:p-6">
             <div className="relative overflow-hidden rounded-[12px] bg-[#1c1b1a]">
@@ -126,7 +120,7 @@ export default function Team() {
                   alt={member.name}
                   fill
                   loading="eager"
-                  sizes="(min-width: 1024px) 25vw, 50vw"
+                  sizes="(min-width: 640px) 33vw, 100vw"
                   className="object-cover object-top mix-blend-multiply saturate-[0.9] contrast-[1.05]"
                 />
                 <div aria-hidden="true" className="poster-grain pointer-events-none absolute inset-0" />

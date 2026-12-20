@@ -408,8 +408,7 @@ Built by **Fantastic 4**.
 | Name | Role |
 |---|---|
 | Souradeep Pradhan | Frontend Developer |
-| Aniruddha Das | Backend and Full Stack Engineer |
-| Sampurna | AI/ML Engineer |
+| Soyuz | Full Stack Engineer |
 | Sattwik | Database Manager |
 
 Contact: [fantastic4.team.dev@gmail.com](mailto:fantastic4.team.dev@gmail.com)
