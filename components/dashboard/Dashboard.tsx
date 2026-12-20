@@ -361,26 +361,35 @@ function AccountMenu({
     };
   }, [open]);
 
-  const item = "block w-full cursor-pointer rounded-[8px] px-3 py-2 text-left text-[13px] transition hover:bg-white/[0.06]";
+  const item = "flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none";
 
   return (
     <div ref={ref} className="relative mt-auto">
       {open && (
-        <div role="menu" className="absolute inset-x-0 bottom-full mb-2 rounded-[12px] border border-white/10 bg-[#1d1c1a] p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.85)]">
-          <div className="flex items-start gap-3 border-b border-white/[0.07] px-3 pb-3 pt-2">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8ccbff]/15 text-[12px] font-medium text-[#b9e0ff]">{initials(user.name)}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] text-ink">{user.name}</span>
-              <span className="mt-0.5 block break-all text-[12px] text-ink/50">{user.email}</span>
-              {phone && <span className="block text-[12px] text-ink/50">{phone}</span>}
+        <div
+          role="menu"
+          className="absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded-[14px] border border-white/10 bg-[#1b1a18]/95 shadow-[0_20px_48px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+        >
+          <div className="flex items-center gap-3 px-3.5 py-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#8ccbff]/25 to-[#8ccbff]/10 text-[12.5px] font-semibold tracking-wide text-[#cfe9ff] ring-1 ring-[#8ccbff]/20">
+              {initials(user.name)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-medium text-ink">{user.name}</span>
+              <span className="block truncate text-[12px] text-ink/50" title={user.email}>{user.email}</span>
+              {phone && <span className="block truncate text-[12px] tabular-nums text-ink/40">{phone}</span>}
             </span>
           </div>
-          <div className="pt-1.5">
-            <button role="menuitem" onClick={() => (setOpen(false), onSettings())} className={`${item} flex items-center gap-2.5 text-ink/80`}>
-              <NavIcon name="settings" className="h-4 w-4 text-ink/60" />
+          <div className="h-px bg-white/[0.07]" />
+          <div className="p-1.5">
+            <button role="menuitem" onClick={() => (setOpen(false), onSettings())} className={`${item} text-ink/80 hover:text-ink`}>
+              <NavIcon name="settings" className="h-4 w-4 text-ink/55" />
               Settings
             </button>
-            <button role="menuitem" onClick={onLogout} className={`${item} flex items-center gap-2.5 text-[#ffb4a8]`}>
+          </div>
+          <div className="h-px bg-white/[0.07]" />
+          <div className="p-1.5">
+            <button role="menuitem" onClick={onLogout} className={`${item} text-[#ff9f92] hover:bg-[#ff6b5e]/10`}>
               <NavIcon name="logout" className="h-4 w-4" />
               Log out
             </button>
@@ -391,13 +400,16 @@ function AccountMenu({
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition hover:bg-white/[0.05] ${open ? "bg-white/[0.05]" : ""}`}
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] border px-2.5 py-2 text-left transition-colors ${open ? "border-white/10 bg-white/[0.06]" : "border-transparent hover:bg-white/[0.04]"}`}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8ccbff]/15 text-[12px] font-medium text-[#b9e0ff]">{initials(user.name)}</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#8ccbff]/25 to-[#8ccbff]/10 text-[12px] font-semibold tracking-wide text-[#cfe9ff] ring-1 ring-[#8ccbff]/20">{initials(user.name)}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] text-ink">{user.name}</span>
-          {phone && <span className="block text-[12px] text-ink/45">{phone}</span>}
+          <span className="block truncate text-[13px] font-medium text-ink">{user.name}</span>
+          <span className="block truncate text-[11.5px] text-ink/45">{phone || user.email}</span>
         </span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-ink/40" aria-hidden>
+          <path d="M5 6l3-3 3 3M5 10l3 3 3-3" />
+        </svg>
       </button>
     </div>
   );

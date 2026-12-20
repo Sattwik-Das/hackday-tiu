@@ -9,3 +9,6 @@ data/
 .open-next/
 .wrangler/
 .dev.vars*
+
+# Third-party design references, kept locally only
+design-refs/
