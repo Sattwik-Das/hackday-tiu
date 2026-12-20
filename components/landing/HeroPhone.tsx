@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SCENE_MS, useHeroScene } from "@/components/landing/HeroSync";
 
 // The phone in the hero: a photo of a hand holding a phone, with a live call with Vardaan playing
@@ -97,6 +97,13 @@ function ResultCard({ card, spot, leaving, delay }: { card: Card; spot: string; 
   );
 }
 
+// Stage geometry, in stage pixels (the stage is 525 by 700). The phone's centre sits 370 above the
+// stage's bottom edge, so a panel 740 tall centres it at scale 1. The hand spans about 470 across;
+// with the result cards either side, about 625.
+const STAGE_TO_CENTRE = 740;
+const HAND_WIDTH = 470;
+const CARDS_WIDTH = 625;
+
 export default function HeroPhone() {
   const [caption, setCaption] = useState<Caption | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -105,6 +112,24 @@ export default function HeroPhone() {
   const [still, setStill] = useState(false);
   const [seconds, setSeconds] = useState(12);
   const { setScene } = useHeroScene();
+  const wrap = useRef<HTMLDivElement>(null);
+
+  // Size the phone to its panel: as big as fits, with the phone's centre at the panel's centre and
+  // the wrist running off the bottom edge. Limited by width so the result cards stay inside.
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const fit = () => {
+      const { width, height } = el.getBoundingClientRect();
+      const byHeight = height / STAGE_TO_CENTRE;
+      const byWidth = width < 640 ? (width - 32) / HAND_WIDTH : (width - 48) / CARDS_WIDTH;
+      el.style.setProperty("--hs", String(Math.max(0.4, Math.min(byHeight, byWidth, 1.6))));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -145,7 +170,7 @@ export default function HeroPhone() {
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
-    <div aria-hidden="true" className="hand-wrap pointer-events-none absolute inset-0 flex items-end justify-center text-left">
+    <div ref={wrap} aria-hidden="true" className="hand-wrap pointer-events-none absolute inset-0 flex items-end justify-center overflow-hidden text-left">
       {/* The photo is 1086 by 1448; shown 700 tall, its screen sits at (127, 55), 257 by 549. */}
       <div className="hand-stage relative h-[700px] w-[525px] shrink-0">
         <div className="absolute left-[127px] top-[55px] flex h-[549px] w-[257px] flex-col overflow-hidden rounded-[34px] bg-[#f1f3f7] px-3 pt-[38px]">
@@ -206,13 +231,13 @@ export default function HeroPhone() {
         </div>
 
         {/* The hand and phone, on top: the screen is transparent, so the call shows through. */}
-        <Image src="/images/hero-hand.png" alt="" width={1086} height={1448} priority className="hand-photo absolute inset-0 h-full w-full select-none" />
+        <Image src="/images/hero-hand.png" alt="" width={1086} height={1448} priority className="absolute inset-0 h-full w-full select-none" />
 
         {/* What the latest request did, top left, and what happens next, bottom right. */}
         {card && (
           <>
-            <ResultCard key={`a${card.key}`} card={CARDS[card.index][0]} spot="-left-[66px] top-[6%]" leaving={false} delay={0} />
-            <ResultCard key={`b${card.key}`} card={CARDS[card.index][1]} spot="left-[413px] top-[68%]" leaving={false} delay={0} />
+            <ResultCard key={`a${card.key}`} card={CARDS[card.index][0]} spot="-left-[40px] top-[6%]" leaving={false} delay={0} />
+            <ResultCard key={`b${card.key}`} card={CARDS[card.index][1]} spot="left-[395px] top-[68%]" leaving={false} delay={0} />
           </>
         )}
       </div>
