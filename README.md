@@ -2,6 +2,18 @@
 
 ![Vardaan: the AI agent you can call for anything. HackDay TIU, Best Use of Cloudflare track](docs/banner.jpg)
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/tiu-logo-white.png"><img src="public/images/logos/tiu-logo-dark.png" alt="Techno India University" height="44"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/vivarta-white.png"><img src="public/images/logos/vivarta-dark.png" alt="Vivarta" height="52"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/mlh-logo-white.svg"><img src="public/images/logos/mlh-logo-color.svg" alt="Major League Hacking" height="40"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/takshila-white.png"><img src="public/images/logos/takshila-dark.png" alt="Takshila" height="44"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/cloudflare-white.svg"><img src="public/images/logos/cloudflare-color.svg" alt="Cloudflare" height="40"></picture>
+</p>
+
 <br />
 
 ![Vardaan landing page](docs/home.jpg)
@@ -70,18 +82,6 @@ Vardaan is **Team Fantastic 4**'s project for **HackDay TIU**, the hackathon at 
 technical fest of **Techno India University, West Bengal**.
 
 **Track: Best Use of Cloudflare**
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/tiu-logo-white.png"><img src="public/images/logos/tiu-logo-dark.png" alt="Techno India University" height="44"></picture>
-  &nbsp;&nbsp;&nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/vivarta-white.png"><img src="public/images/logos/vivarta-dark.png" alt="Vivarta" height="52"></picture>
-  &nbsp;&nbsp;&nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/mlh-logo-white.svg"><img src="public/images/logos/mlh-logo-color.svg" alt="Major League Hacking" height="40"></picture>
-  &nbsp;&nbsp;&nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/takshila-white.png"><img src="public/images/logos/takshila-dark.png" alt="Takshila" height="44"></picture>
-  &nbsp;&nbsp;&nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/cloudflare-white.svg"><img src="public/images/logos/cloudflare-color.svg" alt="Cloudflare" height="40"></picture>
-</p>
 
 ---
 
