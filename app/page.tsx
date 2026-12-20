@@ -2,6 +2,7 @@ import Link from "next/link";
 import Faq from "@/components/landing/Faq";
 import Features from "@/components/landing/Features";
 import HeroPhone from "@/components/landing/HeroPhone";
+import HeroSky from "@/components/landing/HeroSky";
 import { HeroSteps, HeroSync, SceneDots } from "@/components/landing/HeroSync";
 import Pricing from "@/components/landing/Pricing";
 import SiteFooter from "@/components/landing/SiteFooter";
@@ -101,8 +102,9 @@ export default function Home() {
             </div>
           </div>
 
-          {/* The right panel: the poster's blue sky with grain, and the phone playing a live call. */}
+          {/* The right panel: a moving WebGL sky with grain, and the phone playing a live call. */}
           <figure className="poster-art-in nav-grid hero-panel relative h-[480px] overflow-hidden border-t sm:h-[620px] lg:h-auto lg:min-h-[600px] lg:border-l lg:border-t-0">
+            <HeroSky />
             <div aria-hidden="true" className="poster-grain pointer-events-none absolute inset-0" />
             <HeroPhone />
             <SceneDots />
