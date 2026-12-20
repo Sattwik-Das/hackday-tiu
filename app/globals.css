@@ -853,3 +853,25 @@ body {
   scale: var(--hs);
   translate: calc(7px * var(--hs)) 0;
 }
+
+/* Landing integrations: two rows of logo tiles drifting in opposite directions, faded at the edges. */
+.logo-fade {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.logo-marquee {
+  animation: logo-marquee 38s linear infinite;
+}
+.logo-marquee-reverse {
+  animation-direction: reverse;
+  animation-duration: 44s;
+}
+.logo-fade:hover .logo-marquee {
+  animation-play-state: paused;
+}
+@keyframes logo-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-marquee { animation: none; }
+}

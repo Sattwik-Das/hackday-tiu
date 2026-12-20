@@ -3,6 +3,7 @@ import Faq from "@/components/landing/Faq";
 import Features from "@/components/landing/Features";
 import HeroPhone from "@/components/landing/HeroPhone";
 import HeroSky from "@/components/landing/HeroSky";
+import IntegrationsStrip from "@/components/landing/IntegrationsStrip";
 import { HeroSteps, HeroSync, SceneDots } from "@/components/landing/HeroSync";
 import Pricing from "@/components/landing/Pricing";
 import SiteFooter from "@/components/landing/SiteFooter";
@@ -114,6 +115,7 @@ export default function Home() {
         </HeroSync>
       </div>
 
+      <IntegrationsStrip />
       <Features />
       <Pricing />
       <Faq />
