@@ -59,10 +59,10 @@ export default function Home() {
                 background, or live with you on the line. No apps, no screens, no typing.
               </p>
 
-              <div className="reveal mt-8 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center sm:mt-10 lg:mt-[clamp(20px,4.2vh,40px)]" style={step(3)}>
+              <div className="reveal mt-8 flex max-w-[500px] flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center sm:mt-10 lg:mt-[clamp(20px,4.2vh,40px)] min-[1800px]:max-w-[580px]" style={step(3)}>
                 <Link
                   href="/signup"
-                  className="waitlist-button group flex h-12 items-center whitespace-nowrap justify-center gap-2 rounded-[12px] px-6 text-[15px] min-[1800px]:h-14 min-[1800px]:px-8 min-[1800px]:text-[17px] font-medium tracking-[-0.01em]"
+                  className="waitlist-button group flex h-12 items-center min-[420px]:flex-1 whitespace-nowrap justify-center gap-2 rounded-[12px] px-6 text-[15px] min-[1800px]:h-14 min-[1800px]:px-8 min-[1800px]:text-[17px] font-medium tracking-[-0.01em]"
                 >
                   Get started free
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-4 w-4 transition group-hover:translate-x-0.5">
@@ -71,7 +71,7 @@ export default function Home() {
                 </Link>
                 <Link
                   href="/how-it-works"
-                  className="flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-[12px] border border-white/[0.12] min-[1800px]:h-14 min-[1800px]:px-8 min-[1800px]:text-[17px] bg-[linear-gradient(180deg,rgba(255,255,255,0.07)_0%,rgba(255,255,255,0.02)_100%)] px-6 text-[15px] font-medium tracking-[-0.01em] text-ink/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:border-white/25 hover:text-ink"
+                  className="flex h-12 items-center justify-center gap-2.5 min-[420px]:flex-1 whitespace-nowrap rounded-[12px] border border-white/[0.12] min-[1800px]:h-14 min-[1800px]:px-8 min-[1800px]:text-[17px] bg-[linear-gradient(180deg,rgba(255,255,255,0.07)_0%,rgba(255,255,255,0.02)_100%)] px-6 text-[15px] font-medium tracking-[-0.01em] text-ink/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:border-white/25 hover:text-ink"
                 >
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10">
                     <svg viewBox="0 0 16 16" aria-hidden className="ml-px h-2.5 w-2.5 fill-current">
@@ -82,7 +82,7 @@ export default function Home() {
                 </Link>
               </div>
 
-              <ul className="reveal mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink/55 lg:mt-[clamp(14px,2.6vh,24px)] min-[1800px]:text-[15px]" style={step(4)}>
+              <ul className="reveal mt-5 flex max-w-[500px] flex-wrap gap-x-5 sm:justify-between gap-y-2 text-[13px] min-[1800px]:max-w-[580px] text-ink/55 lg:mt-[clamp(14px,2.6vh,24px)] min-[1800px]:text-[15px]" style={step(4)}>
                 {["Free during the beta", "Works on any phone", "No app to install"].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-3.5 w-3.5 text-accent">
