@@ -237,8 +237,14 @@ function StatusButton({ it, onOpen }: { it: Integration; onOpen: () => void }) {
 function Row({ it, onOpen }: { it: Integration; onOpen: () => void }) {
   const soon = it.state === "soon";
   return (
-    <li className="border-b border-white/[0.08]">
-      <div className="flex items-start gap-4 py-4">
+    <li
+      className={`rounded-[16px] border transition duration-200 ${
+        soon
+          ? "border-white/[0.06] bg-white/[0.015]"
+          : "border-white/[0.09] bg-[linear-gradient(180deg,rgba(255,255,255,0.045)_0%,rgba(255,255,255,0.015)_100%)] hover:-translate-y-px hover:border-white/20 hover:bg-white/[0.05]"
+      }`}
+    >
+      <div className="flex h-full items-start gap-4 p-4">
         <button onClick={soon ? undefined : onOpen} disabled={soon} className="group flex min-w-0 flex-1 items-start gap-4 text-left enabled:cursor-pointer disabled:cursor-default">
           <Logo it={it} />
           <span className="min-w-0 flex-1">
@@ -435,7 +441,7 @@ export default function Integrations({ status, onChange }: { status: Integration
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 border-b border-white/[0.08] pb-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="flex h-10 flex-1 items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.03] px-3 focus-within:border-white/25 sm:max-w-[360px]">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden className="h-4 w-4 shrink-0 text-ink/40">
             <circle cx="10.5" cy="10.5" r="6.5" />
@@ -460,14 +466,14 @@ export default function Integrations({ status, onChange }: { status: Integration
       {shown.length === 0 ? (
         <p className="py-16 text-center text-[14px] text-ink/45">No integrations match “{query}”.</p>
       ) : (
-        <div className="space-y-9 pt-6">
+        <div className="space-y-8 pt-7">
           {GROUPS.filter((g) => shown.some((it) => it.group === g.id)).map((g) => (
             <section key={g.id} aria-labelledby={`group-${g.id}`}>
               <div className="flex items-baseline gap-3">
                 <h2 id={`group-${g.id}`} className="text-[12px] font-medium uppercase tracking-[0.14em] text-ink/45">{g.id}</h2>
                 <p className="text-[12.5px] text-ink/35">{g.sub}</p>
               </div>
-              <ul className="mt-1 grid gap-x-12 lg:grid-cols-2">
+              <ul className="mt-3 grid gap-3 lg:grid-cols-2">
                 {shown
                   .filter((it) => it.group === g.id)
                   .map((it) => (
