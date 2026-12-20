@@ -426,8 +426,6 @@ Built by **Fantastic 4**.
 | Sattwik Das | Database Manager |
 | Soyuz Paul | Full Stack Engineer |
 
-Contact: [fantastic4.team.dev@gmail.com](mailto:fantastic4.team.dev@gmail.com)
-
 ---
 
 ## License

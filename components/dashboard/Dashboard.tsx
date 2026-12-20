@@ -400,18 +400,46 @@ function AccountMenu({
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] border px-2.5 py-2 text-left transition-colors ${open ? "border-white/10 bg-white/[0.06]" : "border-transparent hover:bg-white/[0.04]"}`}
+        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-[12px] border px-2 py-2 text-left transition-colors ${open ? "border-white/10 bg-white/[0.06]" : "border-transparent hover:bg-white/[0.04]"}`}
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#8ccbff]/25 to-[#8ccbff]/10 text-[12px] font-semibold tracking-wide text-[#cfe9ff] ring-1 ring-[#8ccbff]/20">{initials(user.name)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-ink">{user.name}</span>
-          <span className="block truncate text-[11.5px] text-ink/45" title={user.email}>{user.email}</span>
+          <FitText text={user.email} className="text-ink/45" max={11.5} min={8.5} />
         </span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-ink/40" aria-hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-ink/40" aria-hidden>
           <path d="M5 6l3-3 3 3M5 10l3 3 3-3" />
         </svg>
       </button>
     </div>
+  );
+}
+
+/** One line of text that shrinks its font (down to `min` px) until it fits its box, so it's never cut off. */
+function FitText({ text, className = "", max = 12, min = 9 }: { text: string; className?: string; max?: number; min?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState(max);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      let s = max;
+      el.style.fontSize = `${s}px`;
+      while (el.scrollWidth > el.clientWidth && s > min) {
+        s = Math.max(min, s - 0.25);
+        el.style.fontSize = `${s}px`;
+      }
+      setSize(s);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, max, min]);
+  return (
+    <span ref={ref} title={text} style={{ fontSize: `${size}px` }} className={`block overflow-hidden text-ellipsis whitespace-nowrap leading-[1.4] ${className}`}>
+      {text}
+    </span>
   );
 }
 
