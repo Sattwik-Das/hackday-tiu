@@ -112,11 +112,11 @@ export default function Dashboard({ user, demo = false }: { user: { name: string
     const result = new URLSearchParams(window.location.search).get("google");
     if (!result) return;
     const messages: Record<string, string> = {
-      connected: "Google connected. Ask Vardaan about your calendar or email.",
+      connected: "Google account connected.",
       denied: "Google access wasn't allowed.",
       expired: "That sign-in expired. Press Connect Google again.",
-      failed: "Couldn't connect Google. Check the terminal for details.",
-      not_configured: "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.local first (docs/GOOGLE_SETUP.md).",
+      failed: "Couldn't connect Google. Check the server logs for details.",
+      not_configured: "Google sign-in needs both client credentials. Check the server settings.",
     };
     setView("settings");
     setToast(messages[result] ?? "Google: " + result);
@@ -1491,7 +1491,15 @@ function Settings({
               </div>
               {profile.emergencyEmail && status && !status.alerts && (
                 <p className="mt-3 text-[12.5px] text-[#ffb4a8]">
-                  Vardaan can&apos;t send emails yet. Press Connect under Apps below (it now asks to send email too), or add SMTP settings.
+                  Emergency emails are off.{" "}
+                  {status.google?.configured ? (
+                    <>
+                      <a href="/api/google/connect" className="underline underline-offset-2">
+                        {status.google.connected ? "Reconnect Google" : "Connect Google"}
+                      </a>{" "}
+                      and allow Gmail to send email, or configure SMTP.
+                    </>
+                  ) : "Set up Google sign-in or SMTP on the server to enable alerts."}
                 </p>
               )}
               {profile.emergencyEmail && status?.alerts && (
@@ -1510,7 +1518,7 @@ function Settings({
           </form>
         </SettingsSection>
 
-        <SettingsSection title="Connections" sub="What Vardaan needs to think, call and send for you. Keys live in .env.local on the server.">
+        <SettingsSection title="Connections" sub="What Vardaan needs to think, call and send for you.">
           <ul className="app-panel divide-y divide-white/[0.06]">
             {checks.map((c) => (
               <li key={c.label} className="flex items-center gap-3.5 px-5 py-3.5">
@@ -1540,10 +1548,10 @@ function Settings({
                 <p className="text-[13.5px] text-ink">Google Calendar and Gmail</p>
                 <p className="text-[12.5px] leading-[18px] text-ink/50">
                   {status?.google?.connected
-                    ? `Connected as ${status.google.email}. Reads your calendar and email, and books events with invites.`
+                    ? status.google.email ? `Connected as ${status.google.email}` : "Google account connected"
                     : status?.google?.configured
-                      ? "Read your calendar, book events with invites, and read your email."
-                      : "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.local first."}
+                      ? "Review access to Calendar events, reading Gmail and sending emergency alerts."
+                      : "Check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Cloudflare runtime settings or .env.local for local development."}
                 </p>
               </div>
               {status?.google?.connected ? (

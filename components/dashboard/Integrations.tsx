@@ -35,11 +35,23 @@ type Integration = {
   /** One line for the directory. */
   tagline?: string;
   /** Connected from the dashboard itself, not from .env.local. */
-  connect?: "github";
+  connect?: "github" | "google";
 };
 
 function build(s: IntegrationStatus | null): Integration[] {
   const search = s?.search ?? "duckduckgo";
+  const google = {
+    connect: "google" as const,
+    state: s?.google?.connected ? "connected" as const : "available" as const,
+    detail: s?.google?.connected ? (s.google.email ? `Connected as ${s.google.email}` : "Google account connected") : undefined,
+    setup: s?.google?.configured === false ? {
+      steps: [
+        "The server needs both Google credentials. On Cloudflare, check the Worker's Production runtime variables and secrets, then deploy.",
+        "For local development, add both values to .env.local and restart the development server.",
+      ],
+      env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+    } : undefined,
+  };
   return [
     {
       id: "ai",
@@ -81,12 +93,7 @@ function build(s: IntegrationStatus | null): Integration[] {
       body: "Ask what's on your day, check if you're free, and book meetings. Google emails the invites.",
       group: "Apps",
       brand: "googlecalendar",
-      state: s?.google?.connected ? "connected" : "available",
-      detail: s?.google?.connected ? `Connected as ${s.google.email}` : undefined,
-      setup: {
-        steps: ["Create a Google OAuth client (docs/GOOGLE_SETUP.md) and add the keys to .env.local", "Open Settings and press Connect Google"],
-        env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
-      },
+      ...google,
     },
     {
       id: "gmail",
@@ -96,9 +103,7 @@ function build(s: IntegrationStatus | null): Integration[] {
       body: "\"Any unread emails from my professor?\" Vardaan reads your inbox aloud, and sends emergency alerts to your saved contact. It never deletes anything.",
       group: "Apps",
       brand: "gmail",
-      state: s?.google?.connected ? "connected" : "available",
-      detail: s?.google?.connected ? `Connected as ${s.google.email}` : undefined,
-      setup: { steps: ["Comes with the Google Calendar connection: connect Google once in Settings"] },
+      ...google,
     },
     {
       id: "email",
@@ -224,12 +229,13 @@ function StatusButton({ it, onOpen }: { it: Integration; onOpen: () => void }) {
       </button>
     );
   }
+  const style = "flex h-8 shrink-0 cursor-pointer items-center rounded-[9px] border border-white/[0.14] bg-white/[0.05] px-3.5 text-[12.5px] text-ink transition hover:border-white/30 hover:bg-white/[0.1]";
+  if (it.connect === "google" && !it.setup) {
+    return <a href="/api/google/connect" aria-label={`Connect ${it.name}`} className={style}>Connect</a>;
+  }
   return (
-    <button
-      onClick={onOpen}
-      className="flex h-8 shrink-0 cursor-pointer items-center rounded-[9px] border border-white/[0.14] bg-white/[0.05] px-3.5 text-[12.5px] text-ink transition hover:border-white/30 hover:bg-white/[0.1]"
-    >
-      Connect
+    <button onClick={onOpen} className={style}>
+      {it.connect === "google" ? "Set up" : "Connect"}
     </button>
   );
 }
@@ -331,6 +337,16 @@ function SetupDialog({ it, onClose, onChange }: { it: Integration; onClose: () =
                   ))}
                 </div>
               )}
+            </div>
+          )}
+          {it.connect === "google" && !it.setup && (
+            <div className="space-y-3">
+              <p className="text-[13px] leading-5 text-ink/60">
+                Google asks for access to Calendar events, reading Gmail and sending emergency alerts. You can review these permissions on the next screen.
+              </p>
+              <a href="/api/google/connect" className="inline-flex h-9 items-center rounded-[9px] bg-ink px-4 text-[13px] font-medium text-page transition hover:opacity-90">
+                {connected ? "Reconnect Google" : "Connect Google"}
+              </a>
             </div>
           )}
           {it.connect === "github" && <GitHubConnect connected={connected} onChange={onChange} />}
