@@ -10,6 +10,15 @@ const PHONE = "+919800000000";
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const ahead = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 
+/** The next time it's hh:mm in India (for the demo's daily medicine reminders). */
+function daily(h: number, m: number) {
+  const ist = 5.5 * 60 * 60_000;
+  const d = new Date(Date.now() + ist);
+  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m) - ist;
+  if (t <= Date.now()) t += 24 * 60 * 60_000;
+  return new Date(t).toISOString();
+}
+
 function nextSunday7pm() {
   const d = new Date();
   d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
@@ -217,11 +226,15 @@ export function demoData() {
   const memories: Memory[] = [
     { ...u, id: "demo-mem-1", fact: "Lives in Bangalore. Parents live in Kolkata.", createdAt: ago(60 * 24 * 5) },
     { ...u, id: "demo-mem-2", fact: "Landlord is Mr Sen, mr.sen@example.com", createdAt: ago(122) },
+    { ...u, id: "demo-mem-5", fact: "Maa's number is +91 98300 12345. She has diabetes and high BP: Metformin 500 mg after breakfast, Amlodipine 5 mg after lunch, Atorvastatin 10 mg at 9 pm.", createdAt: ago(60 * 3) },
     { ...u, id: "demo-mem-3", fact: "Papa sees Dr Banerjee for his blood pressure.", createdAt: ago(60 * 50) },
     { ...u, id: "demo-mem-4", fact: "Prefers short calls and updates by email.", createdAt: ago(60 * 24 * 4) },
   ];
 
   const reminders: Reminder[] = [
+    { ...u, id: "demo-rem-4", title: "Take Metformin 500 mg after breakfast", dueAt: daily(8, 30), repeat: "daily", callPhone: "+919830012345", callName: "Maa", lastCalledAt: ago(60 * 24 - 5), createdAt: ago(60 * 26) },
+    { ...u, id: "demo-rem-5", title: "Take Amlodipine 5 mg after lunch", dueAt: daily(14, 0), repeat: "daily", callPhone: "+919830012345", callName: "Maa", createdAt: ago(60 * 26) },
+    { ...u, id: "demo-rem-6", title: "Take Atorvastatin 10 mg before bed", dueAt: daily(21, 0), repeat: "daily", callPhone: "+919830012345", callName: "Maa", createdAt: ago(60 * 26) },
     { ...u, id: "demo-rem-1", title: "Call Maa", dueAt: nextSunday7pm(), createdAt: ago(129) },
     { ...u, id: "demo-rem-2", title: "Papa's appointment with Dr Banerjee", dueAt: ahead(60 * 24 * 2 + 90), createdAt: ago(60 * 49) },
     { ...u, id: "demo-rem-3", title: "Pay the electricity bill", dueAt: ago(60 * 22 + 2), calledAt: ago(60 * 22 + 1), createdAt: ago(60 * 24 * 3) },

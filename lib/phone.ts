@@ -18,16 +18,19 @@ export function normalisePhone(input: string) {
 }
 
 /**
- * Initiate an outbound call to the user.
+ * Initiate an outbound call to the user, or to someone they asked Vardaan to call.
  * @param userId   – Owner of the call.
  * @param reason   – Human-readable reason shown in the dashboard.
  * @param taskId   – Optional task that triggered this call; linked in the call log.
+ * @param to       – Call this number instead of the user's (e.g. a parent's medicine reminder).
  */
-export async function startCall(userId: string, reason: string, taskId?: string) {
+export async function startCall(userId: string, reason: string, taskId?: string, to?: string) {
   if (userId === DEMO_USER_ID) throw new Error("The demo can't place calls. Create a free account to talk to Vardaan.");
   if (!sarvamCallsConfigured()) throw new Error("Phone calls aren't set up yet. Add your Sarvam settings and PUBLIC_URL to .env.local (see docs/SARVAM_SETUP.md).");
   const user = await find("users", { id: userId });
-  if (!user?.phone) throw new Error("Add your phone number in Settings first.");
+  if (!user) throw new Error("Account not found.");
+  const phone = to || user.phone;
+  if (!phone) throw new Error("Add your phone number in Settings first.");
   if (taskId && !(await find("tasks", { id: taskId, userId }))) throw new Error("Task not found.");
 
   const call: CallLog = {
@@ -35,7 +38,7 @@ export async function startCall(userId: string, reason: string, taskId?: string)
     userId,
     direction: "outbound",
     reason,
-    phone: user.phone,
+    phone,
     status: "queued",
     turns: [],
     silences: 0,

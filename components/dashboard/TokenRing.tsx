@@ -92,11 +92,17 @@ export default function TokenRing({ usage }: { usage: Usage | null | undefined }
 }
 
 /** A mini ring and count for one task or call. Fills against a share of the daily budget. */
-export function TokenChip({ tokens, budget = 200_000 }: { tokens?: number; budget?: number }) {
+export function TokenChip({ tokens }: { tokens?: number; budget?: number }) {
   if (!tokens) return null;
+  // A plain pill: a ring here read as a loading spinner.
   return (
-    <span title={`${tokens.toLocaleString("en-IN")} AI tokens`} className="inline-flex items-center gap-1.5 text-[11.5px] tabular-nums text-ink/50">
-      <Ring value={tokens} max={budget / 10} size={13} stroke={2} />
+    <span
+      title={`${tokens.toLocaleString("en-IN")} AI tokens used`}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-2 py-[2px] text-[11px] tabular-nums text-ink/55"
+    >
+      <svg viewBox="0 0 16 16" className="h-2.5 w-2.5 text-[#8ccbff]" fill="currentColor" aria-hidden>
+        <path d="M8 0c.4 3.9 2.1 5.6 6 6-3.9.4-5.6 2.1-6 6-.4-3.9-2.1-5.6-6-6 3.9-.4 5.6-2.1 6-6Z" transform="translate(0 2)" />
+      </svg>
       {compact(tokens)} tokens
     </span>
   );

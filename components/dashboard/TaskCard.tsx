@@ -18,6 +18,36 @@ export const needsYou = (t: Task) => t.status === "needs_input" || t.status === 
 export const inProgress = (t: Task) => t.status === "planning" || t.status === "working";
 export const canCancel = (t: Task) => t.status === "planning" || t.status === "working" || t.status === "needs_input";
 
+/** The agent's plan, folded away once the task needs you or is done, so the question stays on top. */
+function Plan({ steps, open }: { steps: string[]; open: boolean }) {
+  const [show, setShow] = useState(open);
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-expanded={show}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] py-1 text-[12.5px] text-ink/50 transition hover:text-ink/80"
+      >
+        <svg viewBox="0 0 16 16" className={`h-3 w-3 transition-transform ${show ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <path d="M6 3.5 10.5 8 6 12.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Plan · {steps.length} {steps.length === 1 ? "step" : "steps"}
+      </button>
+      {show && (
+        <ol className="mt-2 space-y-1.5 border-l border-white/10 pl-3.5 text-[13px] leading-[20px] text-ink/60">
+          {steps.map((step, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="w-4 shrink-0 text-right tabular-nums text-ink/35">{i + 1}.</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 function ago(iso: string) {
   const s = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 1000));
   if (s < 60) return "just now";
@@ -72,37 +102,24 @@ export default function TaskCard({ task, onChange, onToast }: { task: Task; onCh
   }
 
   return (
-    <article className="rounded-[14px] border border-white/10 bg-white/[0.025] p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[15px] leading-[22px] text-ink">{task.request}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink/45">
-            {ago(task.createdAt)}
-            <TokenChip tokens={task.tokens} />
-          </p>
-        </div>
-        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] ${s.tone}`}>
+    <article className="rounded-[16px] border border-white/10 bg-white/[0.025] p-5">
+      {/* Status, age and AI usage on one quiet row; the request gets the full width below. */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] text-ink/45">
+        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11.5px] font-medium ${s.tone}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${s.dot} ${inProgress(task) ? "animate-pulse" : ""}`} />
           {s.label}
         </span>
+        <span className="whitespace-nowrap">{ago(task.createdAt)}</span>
+        <TokenChip tokens={task.tokens} />
       </div>
+      <p className="mt-2.5 text-[16px] font-medium leading-[23px] tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{task.request}</p>
 
-      {task.steps.length > 0 && (
-        <ol className="mt-4 space-y-1.5 text-[13px] text-ink/60">
-          {task.steps.map((step, i) => (
-            <li key={i} className="flex gap-2.5">
-              <span className="mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-white/15 text-[10px] tabular-nums text-ink/50">
-                {i + 1}
-              </span>
-              {step}
-            </li>
-          ))}
-        </ol>
-      )}
+      {task.steps.length > 0 && <Plan steps={task.steps} open={inProgress(task)} />}
 
       {task.status === "needs_input" && task.question && (
-        <form onSubmit={sendAnswer} className="mt-4 rounded-[12px] border border-[#f6e27a]/20 bg-[#f6e27a]/[0.04] p-3">
-          <p className="text-[14px] text-[#f6e27a]">{task.question}</p>
+        <form onSubmit={sendAnswer} className="mt-4 rounded-[12px] border border-[#f6e27a]/20 bg-[#f6e27a]/[0.04] p-3.5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#f6e27a]/70">Vardaan asks</p>
+          <p className="mt-1 text-[14px] leading-[21px] text-[#fbefb0]">{task.question}</p>
           <div className="mt-2.5 flex gap-2">
             <input
               value={answer}

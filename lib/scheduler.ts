@@ -2,6 +2,7 @@ import { change, find, dueReminders, activeCalls, now, type CallLog } from "@/li
 import { startCall } from "@/lib/phone";
 import { sarvamCallsConfigured } from "@/lib/sarvam-calls";
 import { checkCodeTasks } from "@/lib/github";
+import { nextDaily, reminderReason } from "@/lib/reminders";
 
 // Background loop on the server: when a reminder comes due, Vardaan phones the user about it.
 // Runs inside the long-lived Node server (npm run dev / npm start). Serverless hosts need a cron
@@ -13,13 +14,21 @@ export async function callDueReminders() {
   if (!sarvamCallsConfigured()) return;
   const at = now();
   for (const reminder of await dueReminders(at)) {
-    if (!(await find("users", { id: reminder.userId }))?.phone) continue;
+    if (!reminder.callPhone && !(await find("users", { id: reminder.userId }))?.phone) continue;
+    // Claim it first so two servers (or two ticks) never call twice. A daily reminder moves to the
+    // same time tomorrow; a one-off is marked called and stays done.
     const claimed = await change("reminders", reminder.id, r => {
       if (r.calledAt || !r.dueAt || Date.parse(r.dueAt) > Date.parse(at)) return false;
-      r.calledAt = at;
+      if (r.repeat === "daily") {
+        r.dueAt = nextDaily(r.dueAt, at);
+        r.lastCalledAt = at;
+      } else r.calledAt = at;
       return true;
     });
-    if (claimed) await startCall(reminder.userId, `Reminder: ${reminder.title}`).catch(err => console.error("reminder call failed", err));
+    if (claimed) {
+      await startCall(reminder.userId, reminderReason(reminder), undefined, reminder.callPhone)
+        .catch(err => console.error("reminder call failed", err));
+    }
   }
 }
 

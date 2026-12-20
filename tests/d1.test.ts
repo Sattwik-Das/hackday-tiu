@@ -97,6 +97,16 @@ test("Vardaan signup, dashboard and call data on an isolated local D1", async t 
   assert.equal((await dueReminders(now())).length, 1);
   await change("reminders", "r", r => { r.calledAt = now(); });
   assert.equal((await dueReminders(now())).length, 0);
+  // A daily reminder that phones someone else keeps its contact and moves forward instead of closing.
+  await insert("reminders", { ...owner, id: "maa", title: "Take Metformin", dueAt: createdAt, callPhone: "+919830012345", callName: "Maa", repeat: "daily", createdAt });
+  await change("reminders", "maa", r => { r.dueAt = new Date(Date.now() + 86_400_000).toISOString(); r.lastCalledAt = now(); }, user.id);
+  const maa = await find("reminders", { id: "maa" });
+  assert.equal(maa?.callPhone, "+919830012345");
+  assert.equal(maa?.repeat, "daily");
+  assert.ok(maa?.lastCalledAt && !maa.calledAt);
+  assert.equal((await dueReminders(now())).length, 0);
+  await change("reminders", "maa", r => { r.callPhone = undefined; r.callName = undefined; }, user.id);
+  assert.equal((await find("reminders", { id: "maa" }))?.callPhone, undefined);
   await insert("messages", { ...owner, id: "n", direction: "outbound", body: "done", status: "sent", createdAt });
   assert.equal((await list("messages", { userId: "other" })).length, 0);
   await insert("calls", { ...owner, id: "c", phone: "+919000000001", direction: "outbound", status: "ringing",

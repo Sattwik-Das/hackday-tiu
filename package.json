@@ -12,6 +12,7 @@
     "test:worker": "node tests/worker.mjs",
     "test:d1": "tsx --test tests/d1.test.ts",
     "test:github": "tsx --test tests/github.test.ts",
+    "test:reminders": "tsx --test tests/reminders.test.ts",
     "start": "next start",
     "lint": "next lint",
     "tunnel": "node scripts/tunnel.mjs"

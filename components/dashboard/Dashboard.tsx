@@ -247,17 +247,19 @@ export default function Dashboard({ user, demo = false }: { user: { name: string
         <div className="flex items-center justify-between border-b px-4 py-3">
           <Link href="/" className="flex items-center gap-2">
             <span className="font-poster text-[17px] font-semibold uppercase tracking-[0.02em] text-ink">Vardaan</span>
-            <span className="beta-glass">Beta</span>
+            <span className="hidden min-[440px]:contents"><span className="beta-glass">Beta</span></span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <TokenRing usage={data.usage} />
             <ThemeSwitch theme={theme} onChange={changeTheme} />
             <Bell count={unread} onClick={() => setNotifOpen(true)} />
-            <button onClick={callMe} className="waitlist-button flex h-8 cursor-pointer items-center rounded-[8px] px-3 text-[12px]">
+            <button onClick={callMe} className="waitlist-button flex h-8 cursor-pointer items-center whitespace-nowrap rounded-[8px] px-3 text-[12px]">
               Call me
             </button>
-            <button onClick={logout} className="cursor-pointer text-[12px] text-ink/60 hover:text-ink">
-              Log out
+            <button onClick={logout} aria-label="Log out" title="Log out" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-ink/60 hover:bg-white/[0.06] hover:text-ink">
+              <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+                <path d="M6 2.5H3.5v11H6M10.5 5l3 3-3 3M13.5 8H6.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
           </div>
         </div>
@@ -843,6 +845,8 @@ function Overview({
 // A readable title and type for each call, from its direction and the reason it was placed.
 function callKind(c: CallLog): { title: string; label: string; tile: string } {
   if (c.direction === "inbound") return { title: "You called Vardaan", label: "Incoming", tile: "tile-leaf" };
+  const forContact = /^Reminder for ([^:]+): ([\s\S]*)$/.exec(c.reason);
+  if (forContact) return { title: forContact[2].trim(), label: `Reminder · called ${forContact[1].trim()}`, tile: "tile-amber" };
   if (c.reason.startsWith("Reminder:")) return { title: c.reason.slice(9).trim(), label: "Reminder call", tile: "tile-amber" };
   if (c.reason.startsWith("Task result:")) return { title: c.reason.slice(12).trim(), label: "Task update", tile: "tile-violet" };
   return { title: c.reason === "Call me" ? "Vardaan called you" : c.reason, label: "Outgoing", tile: "tile-sky" };
@@ -996,7 +1000,7 @@ function Tasks({ tasks, onChange, onToast }: { tasks: Task[]; onChange: () => vo
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Hand off a task by typing, e.g. Email my landlord the tap is leaking"
-          className="auth-input h-12 min-w-0 flex-1 rounded-[12px] px-4 text-[15px] text-ink outline-none placeholder:text-ink/35"
+          className="auth-input h-12 min-w-0 shrink-0 sm:flex-1 rounded-[12px] px-4 text-[15px] text-ink outline-none placeholder:text-ink/35"
         />
         <button disabled={!text.trim()} className="waitlist-button h-12 cursor-pointer rounded-[12px] px-5 text-[14px] disabled:opacity-50">
           Hand off
@@ -1059,40 +1063,78 @@ function Messages({ messages }: { messages: MessageLog[] }) {
 
 function MemoryView({ memories, onChange }: { memories: Memory[]; onChange: () => void }) {
   const [fact, setFact] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [err, setErr] = useState("");
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    await api("/api/memories", { method: "POST", body: JSON.stringify({ fact }) }).catch(() => {});
-    setFact("");
-    onChange();
+    setErr("");
+    try {
+      await api("/api/memories", { method: "POST", body: JSON.stringify({ fact }) });
+      setFact("");
+      onChange();
+    } catch (error) {
+      setErr((error as Error).message);
+    }
+  }
+  async function save(id: string) {
+    setErr("");
+    try {
+      await api(`/api/memories/${id}`, { method: "PATCH", body: JSON.stringify({ fact: draft }) });
+      setEditing(null);
+      onChange();
+    } catch (error) {
+      setErr((error as Error).message);
+    }
   }
   return (
     <div className="space-y-5">
-      <PageTitle title="Memory" sub="What Vardaan remembers about you, so it doesn't have to ask twice." />
+      <PageTitle title="Memory" sub="What Vardaan remembers about you, so it doesn't have to ask twice. Add family numbers and medicines here, then ask Vardaan to remind them." />
       <form onSubmit={add} className="app-panel flex flex-col gap-3 p-4 sm:flex-row">
         <input
           value={fact}
           onChange={(e) => setFact(e.target.value)}
-          placeholder="Teach Vardaan something, e.g. My landlord is Mr Sen, landlord@example.com"
-          className="auth-input h-12 min-w-0 flex-1 rounded-[12px] px-4 text-[15px] text-ink outline-none placeholder:text-ink/35"
+          maxLength={500}
+          placeholder="e.g. Maa's number is 98300 12345. She takes Metformin after breakfast, Amlodipine after lunch, Atorvastatin at 9 pm"
+          className="auth-input h-12 min-w-0 shrink-0 sm:flex-1 rounded-[12px] px-4 text-[15px] text-ink outline-none placeholder:text-ink/35"
         />
         <button disabled={!fact.trim()} className="waitlist-button h-12 cursor-pointer rounded-[12px] px-5 text-[14px] disabled:opacity-50">
           Remember
         </button>
       </form>
+      {err && <p className="text-[13px] text-[#ffb4a8]">{err}</p>}
       <ul className="app-panel divide-y divide-white/[0.06]">
         {memories.map((m) => (
-          <li key={m.id} className="flex items-center justify-between gap-4 px-5 py-4">
-            <span className="text-[15px] text-ink/85">{m.fact}</span>
-            <button
-              onClick={async () => {
-                await fetch(`/api/memories/${m.id}`, { method: "DELETE" });
-                onChange();
-              }}
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[13px] text-ink/50 hover:text-ink"
-            >
-              <Icon name="trash" className="h-4 w-4" />
-              Forget
-            </button>
+          <li key={m.id} className="px-5 py-4">
+            {editing === m.id ? (
+              <form onSubmit={(e) => { e.preventDefault(); void save(m.id); }} className="flex flex-col gap-2.5 sm:flex-row">
+                <input
+                  autoFocus
+                  value={draft}
+                  maxLength={500}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+                  className="auth-input h-10 min-w-0 flex-1 rounded-[10px] px-3 text-[14px] text-ink outline-none"
+                />
+                <div className="flex gap-2">
+                  <button disabled={!draft.trim()} className="waitlist-button h-10 cursor-pointer rounded-[10px] px-4 text-[13px] disabled:opacity-50">Save</button>
+                  <button type="button" onClick={() => setEditing(null)} className="h-10 cursor-pointer rounded-[10px] px-3 text-[13px] text-ink/55 hover:text-ink">Cancel</button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex items-center justify-between gap-4">
+                <span className="min-w-0 text-[15px] text-ink/85 [overflow-wrap:anywhere]">{m.fact}</span>
+                <RowActions
+                  label={m.fact}
+                  onEdit={() => { setEditing(m.id); setDraft(m.fact); }}
+                  onDelete={async () => {
+                    await fetch(`/api/memories/${m.id}`, { method: "DELETE" });
+                    onChange();
+                  }}
+                  deleteLabel="Forget"
+                />
+              </div>
+            )}
           </li>
         ))}
         {memories.length === 0 && <li className="px-5 py-6 text-[14px] text-ink/55">Nothing yet. Tell Vardaan on a call, or add something above.</li>}
@@ -1101,80 +1143,172 @@ function MemoryView({ memories, onChange }: { memories: Memory[]; onChange: () =
   );
 }
 
+/** Edit and delete buttons for a list row. */
+function RowActions({ label, onEdit, onDelete, deleteLabel = "Delete" }: { label: string; onEdit: () => void; onDelete: () => void; deleteLabel?: string }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <button onClick={onEdit} aria-label={`Edit ${label}`} className="flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-[13px] text-ink/50 transition hover:bg-white/[0.06] hover:text-ink">
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+          <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z" strokeLinejoin="round" />
+        </svg>
+        Edit
+      </button>
+      <button onClick={onDelete} aria-label={`${deleteLabel} ${label}`} className="flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-[13px] text-ink/50 transition hover:bg-[#ff5d6e]/10 hover:text-[#ffb4a8]">
+        <Icon name="trash" className="h-3.5 w-3.5" />
+        {deleteLabel}
+      </button>
+    </div>
+  );
+}
+
 // ---- Reminders ---------------------------------------------------------------------------------
 
 function RemindersView({ reminders, hasPhone, phoneReady, onChange }: { reminders: Reminder[]; hasPhone: boolean; phoneReady: boolean; onChange: () => void }) {
-  const [title, setTitle] = useState("");
-  const [at, setAt] = useState("");
-  const [err, setErr] = useState("");
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
-    try {
-      await api("/api/reminders", { method: "POST", body: JSON.stringify({ title, dueAt: at ? new Date(at).toISOString() : undefined }) });
-      setTitle("");
-      setAt("");
-      onChange();
-    } catch (error) {
-      setErr((error as Error).message);
-    }
-  }
-
+  const [editing, setEditing] = useState<string | null>(null);
   const sorted = [...reminders].sort((a, b) => (a.dueAt ? Date.parse(a.dueAt) : Infinity) - (b.dueAt ? Date.parse(b.dueAt) : Infinity));
 
   return (
     <div className="space-y-5">
       <PageTitle
         title="Reminders"
-        sub={phoneReady && hasPhone ? "When a reminder is due, Vardaan phones you about it." : "Connect your phone in Settings and Vardaan will phone you when a reminder is due."}
+        sub={phoneReady && hasPhone ? "When a reminder is due, Vardaan phones you, or the person you chose (like Maa for her medicines)." : "Connect your phone in Settings and Vardaan will phone you when a reminder is due."}
       />
-      <form onSubmit={add} className="app-panel grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="What should Vardaan call you about?"
-          className="auth-input h-12 min-w-0 rounded-[12px] px-4 text-[15px] text-ink outline-none placeholder:text-ink/35"
-        />
-        <input
-          type="datetime-local"
-          value={at}
-          onChange={(e) => setAt(e.target.value)}
-          className="auth-input h-12 rounded-[12px] px-3 text-[14px] text-ink outline-none [color-scheme:dark]"
-        />
-        <button disabled={!title.trim()} className="waitlist-button h-12 cursor-pointer rounded-[12px] px-5 text-[14px] disabled:opacity-50">
-          Add reminder
-        </button>
-      </form>
-      {err && <p className="text-[13px] text-[#ffb4a8]">{err}</p>}
+      <ReminderForm submitLabel="Add reminder" onDone={onChange} />
       <ul className="app-panel divide-y divide-white/[0.06]">
         {sorted.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-4">
-            <div className="flex items-start gap-3">
-              <Icon name="bell" className={`mt-0.5 h-4 w-4 shrink-0 ${r.calledAt ? "text-ink/35" : "text-[#b9e0ff]"}`} />
-              <div>
-                <p className={`text-[15px] ${r.calledAt ? "text-ink/55" : "text-ink"}`}>{r.title}</p>
-                <p className="text-[12px] text-ink/45">
-                  {r.dueAt ? new Date(r.dueAt).toLocaleString() : "No time set"}
-                  {r.calledAt && ` · called you ${when(r.calledAt)}`}
-                </p>
+          <li key={r.id} className="px-5 py-4">
+            {editing === r.id ? (
+              <ReminderForm reminder={r} submitLabel="Save" onDone={() => { setEditing(null); onChange(); }} onCancel={() => setEditing(null)} />
+            ) : (
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <Icon name="bell" className={`mt-0.5 h-4 w-4 shrink-0 ${r.calledAt ? "text-ink/35" : "text-[#b9e0ff]"}`} />
+                  <div className="min-w-0">
+                    <p className={`text-[15px] [overflow-wrap:anywhere] ${r.calledAt ? "text-ink/55" : "text-ink"}`}>{r.title}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink/45">
+                      <span>{r.dueAt ? new Date(r.dueAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "No time set"}</span>
+                      {r.repeat === "daily" && <span className="rounded-full bg-[#8ccbff]/10 px-2 py-[1px] text-[#b9e0ff]">Every day</span>}
+                      {r.callPhone && <span className="whitespace-nowrap rounded-full bg-[#c9e877]/10 px-2 py-[1px] text-[#c9e877]">Calls {r.callName} · {prettyPhone(r.callPhone)}</span>}
+                      {r.calledAt && <span>· called {when(r.calledAt)}</span>}
+                      {r.lastCalledAt && <span>· last called {when(r.lastCalledAt)}</span>}
+                    </p>
+                  </div>
+                </div>
+                <RowActions
+                  label={r.title}
+                  onEdit={() => setEditing(r.id)}
+                  onDelete={async () => {
+                    await fetch(`/api/reminders/${r.id}`, { method: "DELETE" });
+                    onChange();
+                  }}
+                />
               </div>
-            </div>
-            <button
-              onClick={async () => {
-                await fetch(`/api/reminders/${r.id}`, { method: "DELETE" });
-                onChange();
-              }}
-              aria-label={`Delete reminder ${r.title}`}
-              className="shrink-0 cursor-pointer text-ink/45 hover:text-ink"
-            >
-              <Icon name="trash" className="h-4 w-4" />
-            </button>
+            )}
           </li>
         ))}
         {reminders.length === 0 && <li className="px-5 py-6 text-[14px] text-ink/55">No reminders yet.</li>}
       </ul>
     </div>
+  );
+}
+
+/** +919830012345 → +91 98300 12345 */
+function prettyPhone(p: string) {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(p);
+  return m ? `+91 ${m[1]} ${m[2]}` : p;
+}
+
+/** "2026-12-21T08:00" for a datetime-local input, in the browser's time zone. */
+function localInput(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+/** Add or edit a reminder: what, when, who Vardaan phones, and whether it repeats daily. */
+function ReminderForm({ reminder, submitLabel, onDone, onCancel }: { reminder?: Reminder; submitLabel: string; onDone: () => void; onCancel?: () => void }) {
+  const [title, setTitle] = useState(reminder?.title ?? "");
+  const [at, setAt] = useState(localInput(reminder?.dueAt));
+  const [someoneElse, setSomeoneElse] = useState(Boolean(reminder?.callPhone));
+  const [name, setName] = useState(reminder?.callName && reminder.callName !== "there" ? reminder.callName : "");
+  const [phone, setPhone] = useState(reminder?.callPhone ?? "");
+  const [daily, setDaily] = useState(reminder?.repeat === "daily");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (someoneElse && !phone.trim()) return setErr("Add their phone number.");
+    setBusy(true);
+    try {
+      const body = {
+        title,
+        dueAt: at ? new Date(at).toISOString() : "",
+        callPhone: someoneElse ? phone : "",
+        callName: someoneElse ? name : "",
+        repeat: daily ? "daily" : "",
+      };
+      await api(reminder ? `/api/reminders/${reminder.id}` : "/api/reminders", { method: reminder ? "PATCH" : "POST", body: JSON.stringify(body) });
+      if (!reminder) {
+        setTitle(""); setAt(""); setSomeoneElse(false); setName(""); setPhone(""); setDaily(false);
+      }
+      onDone();
+    } catch (error) {
+      setErr((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const input = "auth-input h-11 min-w-0 rounded-[12px] px-3.5 text-[14px] text-ink outline-none placeholder:text-ink/35";
+  return (
+    <form onSubmit={submit} className={reminder ? "space-y-3" : "app-panel space-y-3 p-4"}>
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder={someoneElse ? "What to remind them, e.g. Take Amlodipine 5 mg after lunch" : "What should Vardaan call you about?"} className={input} />
+        <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className={`${input} [color-scheme:dark]`} aria-label="When" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label="Who should Vardaan call" className="inline-flex rounded-[10px] border border-white/10 bg-white/[0.03] p-0.5 text-[13px]">
+          {[["Call me", false], ["Call someone else", true]].map(([label, value]) => (
+            <button
+              key={String(label)}
+              type="button"
+              role="radio"
+              aria-checked={someoneElse === value}
+              onClick={() => setSomeoneElse(value as boolean)}
+              className={`cursor-pointer rounded-[8px] px-3 py-1.5 transition ${someoneElse === value ? "bg-white/[0.1] text-ink" : "text-ink/50 hover:text-ink/80"}`}
+            >
+              {label as string}
+            </button>
+          ))}
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[13px] text-ink/70">
+          <input type="checkbox" checked={daily} onChange={(e) => setDaily(e.target.checked)} className="h-3.5 w-3.5 accent-[#8ccbff]" />
+          Every day
+        </label>
+        {!reminder && (
+          <button disabled={!title.trim() || busy} className="waitlist-button ml-auto h-10 cursor-pointer rounded-[12px] px-5 text-[14px] disabled:opacity-50">
+            {busy ? "Saving…" : submitLabel}
+          </button>
+        )}
+      </div>
+      {someoneElse && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Their name, e.g. Maa" className={input} />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Their phone, e.g. 98300 12345" className={input} />
+        </div>
+      )}
+      {err && <p className="text-[13px] text-[#ffb4a8]">{err}</p>}
+      {reminder && (
+        <div className="flex items-center gap-2">
+          <button disabled={!title.trim() || busy} className="waitlist-button h-10 cursor-pointer rounded-[12px] px-5 text-[14px] disabled:opacity-50">
+            {busy ? "Saving…" : submitLabel}
+          </button>
+          {onCancel && <button type="button" onClick={onCancel} className="h-10 cursor-pointer rounded-[12px] px-3 text-[13px] text-ink/55 hover:text-ink">Cancel</button>}
+        </div>
+      )}
+    </form>
   );
 }
 

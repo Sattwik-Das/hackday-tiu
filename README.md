@@ -100,7 +100,9 @@ Vardaan uses Cloudflare in four places:
 
 **On a call or in the dashboard**
 
-- **Reminders that call you.** "Remind me to call Maa on Sunday at 7." When it's due, Vardaan rings you.
+- **Reminders that call you.** "Remind me to call Maa on Sunday at 7." "Call me back in 5 minutes." When it's due, Vardaan rings you.
+- **Reminders that call your family.** "Remind Maa every day to take her medicines." Vardaan phones her at each dose time, says whose assistant it is and names the medicine. On that call it has no tools and shares nothing else about you.
+- **Knows your dashboard.** Ask "what are my tasks?" on a call and Vardaan answers from your task list, with or without Google connected.
 - **Email, SMS and WhatsApp drafts.** Written in your words, sent only after you approve them.
 - **Web research.** Prices, comparisons and how-tos, summarised and read back to you.
 - **Google Calendar.** Check your schedule and book events, with a Meet link if you want one.
@@ -216,7 +218,7 @@ Open [http://localhost:3000](http://localhost:3000), create an account, and give
 | `npm run phone` | Starts the app **and** the tunnel, prints the URLs for Sarvam, and rings your phone when you press Enter |
 | `npm run tunnel` | Starts only the ngrok tunnel, for use alongside `npm run dev` |
 | `npm run build` | Production build |
-| `npm run test:d1` / `test:github` / `test:worker` | D1 storage, the GitHub coding-task flow, and the packaged Worker |
+| `npm run test:d1` / `test:github` / `test:reminders` / `test:worker` | D1 storage, the GitHub coding-task flow, reminder rules, and the packaged Worker |
 | `npm start` | Runs the production build |
 
 ---
@@ -229,7 +231,8 @@ All settings live in `.env.local`. See [.env.example](.env.example) for the full
 |---|---|---|
 | `AUTH_SECRET` | Production | Signs session cookies (generated automatically in local development) |
 | `OPENAI_API_KEY` | AI (one of three) | Tried first. Model set by `OPENAI_MODEL` |
-| `GROQ_API_KEY` | AI (one of three) | Free tier. Used if OpenAI is missing or fails |
+| `GROQ_API_KEY` | AI (one of three) | Free tier. Used if OpenAI is missing or fails. Answers first on live calls (fastest) |
+| `GROQ_API_KEY_2` | Optional | A second free Groq account, used when the first hits its per-minute limit |
 | `GEMINI_API_KEY` | AI (one of three) | Free tier. Last fallback. Model set by `GEMINI_MODEL` |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Optional | Any other OpenAI-compatible server, tried before the others |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | Optional | Better web search |
@@ -333,7 +336,7 @@ All routes are under `/api` and need a signed-in session unless noted.
 | `POST` | `/api/sarvam/turn` | Sarvam tool endpoint (secured by the shared secret) |
 | `POST` | `/api/sarvam/webhook` | Sarvam call result and transcript (secured by the shared secret) |
 | `GET` / `POST` | `/api/memories`, `/api/reminders` | List or add memories and reminders |
-| `DELETE` | `/api/memories/:id`, `/api/reminders/:id` | Delete one |
+| `PATCH` / `DELETE` | `/api/memories/:id`, `/api/reminders/:id` | Edit or delete one. Reminders take `callPhone`, `callName` and `repeat: "daily"` |
 | `GET` / `POST` | `/api/profile` | Phone number, call language and emergency contact |
 | `GET` | `/api/google/connect`, `/api/google/callback` | Connect Google (OAuth) |
 | `POST` | `/api/google/disconnect` | Disconnect Google |

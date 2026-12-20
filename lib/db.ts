@@ -104,8 +104,15 @@ export type Reminder = {
   userId: string;
   title: string;
   dueAt?: string;
-  /** When Vardaan phoned the user about this reminder. */
+  /** When Vardaan phoned about this reminder (one-off reminders only; it is then done). */
   calledAt?: string;
+  /** Phone someone else instead of the user, e.g. a parent who needs to take medicine. */
+  callPhone?: string;
+  callName?: string;
+  /** "daily": after each call the reminder moves to the same time the next day. */
+  repeat?: "daily";
+  /** Last call for a repeating reminder. */
+  lastCalledAt?: string;
   createdAt: string;
 };
 

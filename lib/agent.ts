@@ -5,6 +5,7 @@ import { list, change, find, insert, newId, now, type Draft, type Task } from "@
 import { notifyUser } from "@/lib/phone";
 import { webSearch, formatResults } from "@/lib/search";
 import { recordTokens } from "@/lib/usage";
+import { reminderFields } from "@/lib/reminders";
 
 // The Vardaan agent. Two entry points, matching the product's two modes:
 //   talk()    – Talk & Help: a live conversation; replies are short and spoken aloud.
@@ -29,7 +30,19 @@ const TOOLS = {
     ["query"],
   ),
   save_memory: tool("save_memory", "Remember a lasting fact about the user (never passwords or codes).", { fact: { type: "string" } }, ["fact"]),
-  set_reminder: tool("set_reminder", "Create a reminder.", { title: { type: "string" }, due_at: { type: "string", description: "ISO 8601" } }, ["title"]),
+  set_reminder: tool(
+    "set_reminder",
+    "Create a reminder; Vardaan phones when it's due. For \"call me in 5 minutes\" use in_minutes. To remind someone else (e.g. Maa's medicine), set call_phone and call_name.",
+    {
+      title: { type: "string", description: "What to say, e.g. Take the BP tablet (Amlodipine 5 mg) after lunch" },
+      in_minutes: { type: "number", description: "Minutes from now. Prefer this for relative times." },
+      due_at: { type: "string", description: "ISO 8601 with offset, e.g. 2026-12-21T08:00:00+05:30" },
+      call_phone: { type: "string", description: "Only to call someone other than the user" },
+      call_name: { type: "string", description: "Their name as they're greeted, e.g. Maa" },
+      repeat: { type: "string", enum: ["daily"], description: "Every day at the same time" },
+    },
+    ["title"],
+  ),
   draft_message: tool(
     "draft_message",
     "Draft an email, SMS or WhatsApp for the user to approve. Nothing is sent until they do.",
@@ -58,25 +71,58 @@ const TOOLS = {
 };
 
 async function context(userId: string) {
-  const [user, facts, upcoming] = await Promise.all([
-    find("users", { id: userId }), list("memories", { userId }), list("reminders", { userId }),
+  const [user, facts, upcoming, tasks] = await Promise.all([
+    find("users", { id: userId }), list("memories", { userId }), list("reminders", { userId }), list("tasks", { userId }),
   ]);
   const memories = facts.slice(-15);
   const reminders = upcoming.filter(r => !r.calledAt).slice(-5);
-  const now = new Date().toLocaleString("en-IN", { timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
+  const now = clock();
   return `You are Vardaan, a voice-first AI assistant that gets everyday tasks done.
 User: ${user?.name ?? "unknown"} (${user?.email ?? "-"}). Now: ${now}.
 Memory: ${memories.length ? memories.map((m) => m.fact).join("; ") : "none"}
-Reminders: ${reminders.length ? reminders.map((r) => `${r.title}${r.dueAt ? ` (${r.dueAt})` : ""}`).join("; ") : "none"}
+Tasks on their dashboard: ${taskList(tasks)}
+Reminders: ${reminders.length ? reminders.map((r) => `${r.title}${r.dueAt ? ` (${r.dueAt})` : ""}${r.callPhone ? ` [calls ${r.callName}]` : ""}${r.repeat ? " daily" : ""}`).join("; ") : "none"}
 ${await appsSummary(userId)}
 Rules:
 - Reply in the language of the user's latest message. Warm, brief, plain sentences, no markdown.
 - On a call, 1-2 short sentences (spoken aloud). For longer work use start_task and say you'll call back.
 - Use tools for live facts; never invent numbers, addresses or contacts: ask.
+- Reminders: Vardaan phones when they're due. "Call me in N minutes" = set_reminder with in_minutes. To remind someone else (e.g. a parent's medicines), use their number from Memory as call_phone (ask if unknown) and one daily reminder per dose, naming the medicine, each with a due_at clock time (after breakfast 09:00, after lunch 14:00, evening 19:00, bedtime 21:30 unless Memory says otherwise). Tell the user the times.
 - Book calendar events only after the user confirms title, time and guests; check clashes first.
 - Drafts wait for approval; never say something was sent. Only exception: send_emergency_alert, which sends at once.${mailConfigured() ? " Approved emails are sent automatically." : ""}
-- You can't fill forms, pay, or phone businesses: draft what's needed and give next steps.
+- You can't fill forms, pay, or phone businesses: draft what's needed and give next steps. You CAN phone the user or their family with reminders.
 - Summarise emails and events: the few that matter, not everything.`;
+}
+
+const TASK_STATE: Record<Task["status"], string> = {
+  planning: "starting", working: "in progress", needs_input: "needs the user's answer",
+  needs_approval: "needs the user's approval", done: "done", failed: "couldn't finish",
+};
+
+/**
+ * The user's dashboard tasks for the prompt, so "what are my tasks?" works on a call without
+ * Google: everything still open, then the last few finished in the past day.
+ */
+function taskList(tasks: Task[]) {
+  const open = tasks.filter((t) => t.status !== "done" && t.status !== "failed").slice(-8);
+  const dayAgo = Date.now() - 24 * 60 * 60_000;
+  const recent = tasks.filter((t) => t.status === "done" && Date.parse(t.updatedAt) > dayAgo).slice(-3);
+  const line = (t: Task) => {
+    const extra = t.status === "needs_input" && t.question ? `; asks: ${t.question.slice(0, 100)}` : t.status === "done" && t.summary ? `; ${t.summary.slice(0, 100)}` : "";
+    return `${t.request.replace(/\s+/g, " ").slice(0, 90)} (${TASK_STATE[t.status]}${extra})`;
+  };
+  if (!open.length && !recent.length) return "none";
+  return [open.length ? `open: ${open.map(line).join("; ")}` : "nothing open", recent.length ? `done today: ${recent.map(line).join("; ")}` : ""].filter(Boolean).join(". ");
+}
+
+/** The time now, in the app's time zone with its UTC offset, so the model can write exact times. */
+function clock() {
+  const zone = process.env.APP_TIMEZONE || "Asia/Kolkata";
+  const d = new Date();
+  const readable = d.toLocaleString("en-IN", { timeZone: zone, dateStyle: "full", timeStyle: "short" });
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZoneName: "longOffset" }).formatToParts(d).map((p) => [p.type, p.value]));
+  const offset = (parts.timeZoneName as string).replace("GMT", "") || "+00:00";
+  return `${readable} (${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}, ${zone})`;
 }
 
 function parseArgs(raw: string) {
@@ -99,10 +145,16 @@ async function saveMemory(userId: string, fact: string) {
   return "Saved.";
 }
 
-async function setReminder(userId: string, title: string, dueAt: string) {
-  if (!title) return "No title given.";
-  await insert("reminders", { id: newId(), userId, title, dueAt: dueAt || undefined, createdAt: now() });
-  return "Reminder set.";
+async function setReminder(userId: string, args: Record<string, unknown>) {
+  const parsed = reminderFields({
+    title: args.title, dueAt: args.due_at, inMinutes: args.in_minutes,
+    callPhone: args.call_phone, callName: args.call_name, repeat: args.repeat,
+  });
+  if ("error" in parsed) return parsed.error;
+  const r = { ...parsed.fields, id: newId(), userId, title: parsed.fields.title!, createdAt: now() };
+  await insert("reminders", r);
+  const when = r.dueAt ? new Date(r.dueAt).toLocaleString("en-IN", { timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "no time set";
+  return `Reminder set for ${when}${r.repeat ? ", every day" : ""}. Vardaan will phone ${r.callPhone ? `${r.callName} (${r.callPhone})` : "the user"} then.`;
 }
 
 function makeDraft(args: Record<string, unknown>): Draft | null {
@@ -138,7 +190,7 @@ async function talkSteps(userId: string, history: TalkTurn[], spend: (tokens: nu
   const startedTaskIds: string[] = [];
 
   for (let i = 0; i < MAX_STEPS; i++) {
-    const { content, toolCalls, tokens } = await chat(messages, tools);
+    const { content, toolCalls, tokens } = await chat(messages, tools, { fast: true });
     spend(tokens);
     if (!toolCalls.length) return { reply: content?.trim() || "Sorry, I didn't catch that.", taskId: createdTaskId, startedTaskIds };
 
@@ -162,7 +214,7 @@ async function talkSteps(userId: string, history: TalkTurn[], spend: (tokens: nu
       } else if (call.function.name === "save_memory") {
         result = await saveMemory(userId, str(args.fact));
       } else if (call.function.name === "set_reminder") {
-        result = await setReminder(userId, str(args.title), str(args.due_at));
+        result = await setReminder(userId, args);
       } else if (call.function.name === "start_task") {
         const request = str(args.request);
         if (!request) result = "Describe the task.";
@@ -200,6 +252,30 @@ async function talkSteps(userId: string, history: TalkTurn[], spend: (tokens: nu
     }
   }
   return { reply: "I've noted that. Is there anything else?", taskId: createdTaskId, startedTaskIds };
+}
+
+/**
+ * A call Vardaan placed to someone else for the user (e.g. Maa's medicine reminder). The person on
+ * the line isn't the account owner, so there are no tools and no access to the user's data beyond
+ * the reminder itself and memories about it.
+ */
+export async function talkAsGuest(userId: string, contact: { name: string; title: string }, history: TalkTurn[], on?: { callId?: string }) {
+  const [user, facts] = await Promise.all([find("users", { id: userId }), list("memories", { userId })]);
+  const first = user?.name?.split(" ")[0] || "the user";
+  const words = [contact.name, ...contact.title.split(/\W+/)].filter((w) => w.length >= 4 || w === contact.name).map((w) => w.toLowerCase());
+  const related = facts.map((m) => m.fact).filter((f) => words.some((w) => f.toLowerCase().includes(w))).slice(0, 6);
+  const system = `You are Vardaan, ${first}'s AI assistant, on a phone call with ${contact.name === "there" ? "someone" : contact.name}, whom ${first} asked you to call.
+Reason: ${contact.title}. Now: ${clock()}.
+${related.length ? `Notes from ${first}: ${related.join("; ")}` : ""}
+Rules: reply in the language they speak; 1-2 short, warm, simple sentences (spoken aloud), no markdown. Help only with this reminder: confirm whether it's done, gently encourage, answer simple questions using the notes. Never give medical advice beyond the notes; for anything worrying, tell them to contact ${first} or a doctor, and call 112 in an emergency. Share nothing else about ${first}. When they've answered, thank them and say goodbye.`;
+  let tokens = 0;
+  try {
+    const { content, tokens: used } = await chat([{ role: "system", content: system }, ...history.slice(-8)], [], { fast: true });
+    tokens = used;
+    return { reply: content?.trim() || "Sorry, could you say that again?", taskId: undefined, startedTaskIds: [] as string[], tokens };
+  } finally {
+    await recordTokens(userId, tokens, { callId: on?.callId });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -282,7 +358,7 @@ export async function runTask(taskId: string) {
             result = await saveMemory(task.userId, str(args.fact));
             break;
           case "set_reminder":
-            result = await setReminder(task.userId, str(args.title), str(args.due_at));
+            result = await setReminder(task.userId, args);
             break;
           case "draft_message": {
             const draft = makeDraft(args);

@@ -37,17 +37,19 @@ export function providers(): Provider[] {
       name: "OpenAI",
     });
   }
-  if (env.GROQ_API_KEY) {
+  // GROQ_API_KEY_2 (another free account) takes over when the first hits its per-minute limit.
+  const groqKeys = [env.GROQ_API_KEY, env.GROQ_API_KEY_2].filter((k): k is string => Boolean(k?.trim()));
+  groqKeys.forEach((apiKey, i) => {
     // llama-3.3-70b-versatile was retired by Groq. Groq's free tier limits tokens per minute *per
     // model*, so the backups add capacity as well as resilience.
     const main = env.LLM_BASE_URL ? undefined : env.LLM_MODEL;
     out.push({
       baseUrl: "https://api.groq.com/openai/v1",
-      apiKey: env.GROQ_API_KEY,
+      apiKey: apiKey.trim(),
       models: [...new Set([main || "openai/gpt-oss-120b", ...(list(env.LLM_FALLBACK_MODELS) ?? ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"])])],
-      name: "Groq",
+      name: i === 0 ? "Groq" : `Groq ${i + 1}`,
     });
-  }
+  });
   if (env.GEMINI_API_KEY) {
     // gemini-2.5-flash is closed to new keys; flash-lite answers a full tool round trip in ~2s
     // (gemini-3.5-flash took ~30s, too slow for a phone call).
@@ -136,9 +138,14 @@ async function debugLog(line: string) {
   await appendFile("data/llm-debug.log", `${new Date().toISOString()} ${line}\n`).catch(() => {});
 }
 
-export async function chat(messages: ChatMessage[], tools: ToolSpec[]) {
-  const all = providers();
-  if (!all.length) throw new LLMNotConfigured();
+/**
+ * `fast`: someone is waiting on a phone line. Groq answers first (its hardware replies in about
+ * half a second), and a provider that hangs is dropped after 10s instead of 20s.
+ */
+export async function chat(messages: ChatMessage[], tools: ToolSpec[], opts: { fast?: boolean } = {}) {
+  const configured = providers();
+  if (!configured.length) throw new LLMNotConfigured();
+  const all = opts.fast ? [...configured.filter((p) => p.name.startsWith("Groq")), ...configured.filter((p) => !p.name.startsWith("Groq"))] : configured;
 
   const errors: string[] = [];
   // Tokens spent on empty replies that were thrown away still count.
@@ -151,8 +158,8 @@ export async function chat(messages: ChatMessage[], tools: ToolSpec[]) {
       const res = await fetch(`${p.baseUrl.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {}) },
-        body: JSON.stringify({ model, messages: forProvider(p, messages), tools, tool_choice: "auto", ...options(model) }),
-        signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({ model, messages: forProvider(p, messages), ...(tools.length ? { tools, tool_choice: "auto" } : {}), ...options(model) }),
+        signal: AbortSignal.timeout(opts.fast ? 10_000 : 20_000),
       }).catch((err: Error) => ({ ok: false, status: 599, text: async () => err.message }) as unknown as Response);
       void debugLog(`${p.name}/${model} HTTP ${res.status} ${Date.now() - started}ms msgs=${messages.length}`);
 
