@@ -71,7 +71,17 @@ const GLYPH_TILES: Record<Glyph, string> = {
   search: "tile-indigo",
 };
 
-export default function BrandLogo({ brand, glyph, className = "h-11 w-11" }: { brand?: Brand; glyph?: Glyph; className?: string }) {
+export default function BrandLogo({ brand, glyph, className = "h-11 w-11", bare = false }: { brand?: Brand; glyph?: Glyph; className?: string; bare?: boolean }) {
+  // Bare: just the mark in its brand colour, for directory lists. Near-black marks switch to the text colour.
+  if (brand && bare) {
+    const b = BRANDS[brand];
+    const dark = b.hex === "#181717";
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${dark ? "text-ink" : ""} ${className}`} fill={dark ? "currentColor" : b.hex}>
+        <path d={b.d} />
+      </svg>
+    );
+  }
   if (brand) {
     const b = BRANDS[brand];
     return (
