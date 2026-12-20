@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a63e8"/>
+      <stop offset="1" stop-color="#7d88f2"/>
+    </linearGradient>
+    <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#eef2dd"/>
+      <stop offset="1" stop-color="#8fcf3c"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d8a3a"/>
+      <stop offset="1" stop-color="#174a1f"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect width="64" height="64" rx="14"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+  <rect width="64" height="64" rx="14" fill="url(#sky)"/>
+  <path d="M-4 64 C -4 46 6 40 16 40 C 26 40 30 48 32 54 C 34 48 38 40 48 40 C 58 40 68 46 68 64 Z" fill="url(#leaf)"/>
+  <g transform="translate(32 54)">
+    <path d="M-7 0 C -7 -14 -5 -26 0 -26 C 5 -26 7 -14 7 0 Z" fill="url(#petal)" transform="rotate(-34)"/>
+    <path d="M-7 0 C -7 -14 -5 -26 0 -26 C 5 -26 7 -14 7 0 Z" fill="url(#petal)" transform="rotate(34)"/>
+    <path d="M-8 0 C -8 -17 -5.5 -32 0 -32 C 5.5 -32 8 -17 8 0 Z" fill="url(#petal)"/>
+  </g>
+  </g>
+</svg>

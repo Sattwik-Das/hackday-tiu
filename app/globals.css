@@ -1,0 +1,859 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-figtree), system-ui, -apple-system, sans-serif;
+  --font-poster: var(--font-poppins), var(--font-figtree), system-ui, sans-serif;
+  --color-page: #141312;
+  --color-ink: #f4f2ee;
+  --color-mute: #a39e97;
+  --color-accent: #8ccbff;
+  --color-leaf-dark: #334932;
+  --color-leaf: #87a454;
+  --color-leaf-light: #acbe62;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  /* Scrolling still works; the scrollbar itself is hidden. */
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+/* ---------- Navbar ---------- */
+
+/* Dotted hairlines for the navbar grid, like a technical drawing. */
+.nav-grid {
+  border-style: dotted;
+  border-color: rgba(244, 242, 238, 0.22);
+}
+
+/* Fine graph-paper grid behind the poster, like the reference's right half. */
+.graph-paper {
+  background-color: #171615;
+  background-image:
+    linear-gradient(rgba(244, 242, 238, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 242, 238, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: -1px -1px;
+}
+
+/* ---------- Entrance ---------- */
+
+/* Letter lines arrive one after another: a short rise that comes into focus. */
+.reveal {
+  animation: reveal 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(120ms + var(--i, 0) * 90ms);
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* ---------- Poster ---------- */
+
+/* Heavy, coarse stipple grain over the illustration, like the reference print. */
+.poster-grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='discrete' tableValues='0 0.3 0.6 1'/><feFuncG type='discrete' tableValues='0 0.3 0.6 1'/><feFuncB type='discrete' tableValues='0 0.3 0.6 1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 200px 200px;
+  mix-blend-mode: overlay;
+  opacity: 0.8;
+}
+
+/* The soft, glowing wordmark set into the petals. */
+.poster-wordmark {
+  font-family: var(--font-poster);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+  color: #ecf7b4;
+  text-shadow: 0 0 10px rgba(236, 247, 180, 0.35);
+  filter: blur(0.7px);
+}
+
+.poster-wordmark-in {
+  animation: wordmark-in 1600ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
+}
+
+@keyframes wordmark-in {
+  from { opacity: 0; filter: blur(14px); transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; filter: blur(0.7px); transform: none; }
+}
+
+.poster-art-in {
+  animation: poster-art-in 1800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes poster-art-in {
+  from { opacity: 0; transform: scale(1.04); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* ---------- Waitlist field ---------- */
+
+/* Frosted glass pill with a light-blue call to action. */
+/* Frosted glass: a light gradient body, a bright top edge, a faint sheen across the upper half,
+   and a soft drop shadow for depth. */
+.waitlist-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.waitlist-field::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 50% 1px;
+  border-radius: 13px 13px 40% 40% / 13px 13px 12px 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.waitlist-field:focus-within {
+  border-color: rgba(140, 203, 255, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 0 4px rgba(140, 203, 255, 0.1),
+    0 10px 30px -12px rgba(0, 0, 0, 0.7);
+}
+
+.waitlist-field input {
+  position: relative;
+}
+
+.waitlist-field input::placeholder {
+  color: rgba(244, 242, 238, 0.45);
+}
+
+/* Glossy light-blue button: lit from the top with a bright inner rim. */
+.waitlist-button {
+  position: relative;
+  color: #0b1626;
+  font-weight: 500;
+  background: linear-gradient(180deg, #b9e0ff 0%, #8ccbff 55%, #74bdf8 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(0, 40, 90, 0.18),
+    0 0 0 1px rgba(120, 190, 250, 0.6),
+    0 6px 16px -6px rgba(140, 203, 255, 0.55);
+  transition: filter 200ms ease, transform 150ms ease, box-shadow 200ms ease;
+}
+
+.waitlist-button:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(0, 40, 90, 0.18),
+    0 0 0 1px rgba(120, 190, 250, 0.7),
+    0 8px 22px -6px rgba(140, 203, 255, 0.7);
+}
+
+.waitlist-button:active {
+  transform: translateY(1px);
+}
+
+.waitlist-button:focus-visible {
+  outline: 2px solid #cfe8ff;
+  outline-offset: 2px;
+}
+
+/* ---------- App: inputs and surfaces ---------- */
+
+.auth-input {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.auth-input:focus {
+  border-color: rgba(140, 203, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 4px rgba(140, 203, 255, 0.1);
+}
+
+.app-panel {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 16px;
+}
+
+/* The mic button: a glassy disc that pulses while listening. */
+.mic-button {
+  background: radial-gradient(circle at 35% 30%, #b9e0ff 0%, #8ccbff 45%, #4f9ff0 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 0 0 1px rgba(120, 190, 250, 0.6),
+    0 12px 30px -10px rgba(140, 203, 255, 0.6);
+  transition: transform 150ms ease, filter 200ms ease;
+}
+
+.mic-button:hover {
+  filter: brightness(1.05);
+}
+
+.mic-button:active {
+  transform: scale(0.97);
+}
+
+.mic-button.is-listening {
+  background: radial-gradient(circle at 35% 30%, #ffd0d6 0%, #ff7a8a 50%, #e2301f 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px rgba(255, 120, 130, 0.6),
+    0 12px 30px -10px rgba(255, 90, 100, 0.7);
+  animation: mic-pulse 1.4s ease-out infinite;
+}
+
+@keyframes mic-pulse {
+  0% { outline: 0 solid rgba(255, 122, 138, 0.45); outline-offset: 0; }
+  100% { outline: 18px solid rgba(255, 122, 138, 0); outline-offset: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-button.is-listening {
+    animation: none;
+  }
+}
+
+/* ---------- Dashboard ---------- */
+
+.call-hero {
+  background:
+    radial-gradient(70% 160% at 100% 0%, rgba(90, 99, 228, 0.16) 0%, rgba(90, 99, 228, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.015) 100%);
+}
+
+.call-screen {
+  background:
+    radial-gradient(80% 60% at 50% 20%, rgba(90, 99, 228, 0.28) 0%, rgba(90, 99, 228, 0) 70%),
+    radial-gradient(60% 50% at 50% 100%, rgba(143, 207, 60, 0.1) 0%, rgba(143, 207, 60, 0) 70%),
+    #0f0e0d;
+  animation: call-in 260ms ease-out both;
+}
+
+@keyframes call-in {
+  from { opacity: 0; transform: scale(1.02); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The call orb: breathes while listening, ripples while speaking, spins softly while thinking. */
+.call-orb {
+  position: relative;
+  width: clamp(140px, 28vw, 190px);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #cfe8ff 18%, #8ccbff 42%, #5a63e4 75%, #2f3a9e 100%);
+  box-shadow:
+    inset 0 -12px 30px rgba(20, 24, 80, 0.45),
+    0 30px 80px -20px rgba(90, 99, 228, 0.7);
+  transition: transform 400ms ease, filter 400ms ease;
+}
+
+.call-orb span,
+.call-orb::before,
+.call-orb::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: inherit;
+  border: 1px solid rgba(140, 203, 255, 0.35);
+  opacity: 0;
+}
+
+.call-orb[data-state="listening"] {
+  animation: orb-breathe 2.4s ease-in-out infinite;
+}
+
+.call-orb[data-state="speaking"]::before,
+.call-orb[data-state="speaking"]::after,
+.call-orb[data-state="ringing"]::before,
+.call-orb[data-state="ringing"]::after {
+  animation: orb-ripple 1.8s ease-out infinite;
+}
+
+.call-orb[data-state="speaking"]::after,
+.call-orb[data-state="ringing"]::after {
+  animation-delay: 0.9s;
+}
+
+.call-orb[data-state="thinking"] span {
+  inset: -8px;
+  opacity: 1;
+  border-color: transparent;
+  border-top-color: rgba(201, 232, 119, 0.85);
+  animation: orb-spin 1s linear infinite;
+}
+
+.call-orb[data-state="muted"],
+.call-orb[data-state="connecting"] {
+  filter: grayscale(0.6) brightness(0.75);
+}
+
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes orb-ripple {
+  0% { transform: scale(0.92); opacity: 0.8; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+@keyframes orb-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-screen,
+  .call-orb,
+  .call-orb span,
+  .call-orb::before,
+  .call-orb::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- "New" tag with a light travelling around its edge ---------- */
+
+@property --glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.new-glow {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #ffffff;
+  /* White frosted glass: a bright top fading down, with a crisp inner highlight. */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 12px -4px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+/* The moving edge: a conic gradient ring, masked to a 1px border. */
+.new-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--glow-angle),
+    transparent 0deg,
+    transparent 230deg,
+    rgba(255, 255, 255, 0.7) 300deg,
+    #ffffff 330deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: glow-spin 3s linear infinite;
+}
+
+/* A soft bloom that follows the same light. */
+.new-glow::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -2;
+  border-radius: inherit;
+  background: conic-gradient(from var(--glow-angle), transparent 0deg 260deg, rgba(255, 255, 255, 0.5) 320deg, transparent 360deg);
+  filter: blur(6px);
+  animation: glow-spin 3s linear infinite;
+}
+
+@keyframes glow-spin {
+  to { --glow-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-glow::before,
+  .new-glow::after {
+    animation: none;
+  }
+}
+
+/* ---------- Beta badge: light glass with a slow light sweep ---------- */
+
+.beta-glass {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+
+.beta-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: beta-sheen 5s cubic-bezier(0.4, 0, 0.2, 1) 1.4s infinite;
+}
+
+@keyframes beta-sheen {
+  0% { transform: translateX(-120%); }
+  30%, 100% { transform: translateX(120%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .poster-wordmark-in,
+  .poster-art-in,
+  .beta-glass::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- Landing sections ---------- */
+
+/* Sections below the hero rise in once as they scroll into view. */
+.in-view {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+
+.in-view[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in-view {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* The footer wordmark: the garden's colours drifting slowly through the letters. */
+.footer-wordmark {
+  background-image: linear-gradient(
+    100deg,
+    #8ccbff 0%,
+    #c7b8ff 18%,
+    #ff8fa3 36%,
+    #f6e27a 54%,
+    #acbe62 72%,
+    #8ccbff 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0.9;
+  animation: wordmark-flow 14s linear infinite;
+}
+
+@keyframes wordmark-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 250% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-wordmark {
+    animation: none;
+  }
+}
+
+/* Glossy icon tile: a soft colour gradient, a bright top edge and a thin glowing white glyph. */
+.glass-tile {
+  position: relative;
+  color: rgba(255, 255, 255, 0.92);
+  background:
+    radial-gradient(120% 90% at 30% 15%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(160deg, var(--tile-a) 0%, var(--tile-b) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.18),
+    0 12px 28px -14px var(--tile-a);
+}
+
+.glass-tile svg {
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.55));
+}
+
+.tile-rose { --tile-a: #d8404f; --tile-b: #e99aa6; }
+.tile-sky { --tile-a: #3f7fd6; --tile-b: #9ccdfa; }
+.tile-violet { --tile-a: #6a55d8; --tile-b: #b9a8f4; }
+.tile-leaf { --tile-a: #4c8a34; --tile-b: #a9cf6a; }
+.tile-teal { --tile-a: #1f8a8a; --tile-b: #7fd3c9; }
+.tile-amber { --tile-a: #c9781f; --tile-b: #f6cf7a; }
+.tile-slate { --tile-a: #4a5163; --tile-b: #9aa3b5; }
+.tile-indigo { --tile-a: #3b46b8; --tile-b: #8a93f4; }
+
+/* Smaller tiles in the dashboard sidebar: a lighter glow so the list stays calm. */
+.nav-tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -6px 10px rgba(0, 0, 0, 0.16),
+    0 6px 14px -8px var(--tile-a);
+}
+
+.nav-tile svg {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.45));
+}
+
+/* Mode cards: the sample call plays out like a live chat. */
+.chat-in {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.chat-in.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(244, 242, 238, 0.7);
+  animation: typing 1.1s ease-in-out infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+.live-dot {
+  box-shadow: 0 0 0 0 rgba(143, 207, 60, 0.6);
+  animation: live-pulse 1.8s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  to { box-shadow: 0 0 0 7px rgba(143, 207, 60, 0); }
+}
+
+/* The garden art drifts slowly, like a camera breathing. */
+.art-drift {
+  animation: art-drift 22s ease-in-out infinite alternate;
+  transform-origin: 60% 70%;
+}
+
+@keyframes art-drift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.09) translate3d(-2%, -1.5%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-in { transition: none; }
+  .typing-dot, .live-dot, .art-drift { animation: none; }
+}
+
+/* ---------- Dashboard: notification panel and the Sand theme ---------- */
+
+.drawer-panel {
+  background: #181716;
+}
+
+/* Sand: a warm light theme for the dashboard. Every white/black tint in the dashboard is built
+   from --color-white and --color-black, so swapping them for warm browns turns the faint white
+   lines and fills into faint brown ones. The few fixed colours are remapped below. */
+.theme-skin {
+  --color-page: #f1e3d3;
+  --color-ink: #2b1e14;
+  --color-mute: #8a7461;
+  --color-white: #5b3b22;
+  --color-black: #6b4a2e;
+  color-scheme: light;
+}
+
+.theme-skin .drawer-panel { background: #f7ece0; }
+.theme-skin .nav-grid { border-color: rgba(91, 59, 34, 0.25); }
+.theme-skin .app-panel {
+  border-color: rgba(91, 59, 34, 0.14);
+  background: rgba(255, 250, 244, 0.55);
+}
+.theme-skin .auth-input {
+  border-color: rgba(91, 59, 34, 0.18);
+  background: #fbf4ec;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.theme-skin .call-hero {
+  background:
+    radial-gradient(70% 160% at 100% 0%, rgba(90, 99, 228, 0.1) 0%, rgba(90, 99, 228, 0) 60%),
+    rgba(255, 250, 244, 0.6);
+}
+
+.theme-skin .bg-\[\#1d1c1a\],
+.theme-skin .bg-\[\#1c1b1a\],
+.theme-skin .bg-\[\#1f1e1c\] { background-color: #f9f0e6; }
+.theme-skin .ring-\[\#1a1918\] { --tw-ring-color: #f1e3d3; }
+.theme-skin .text-\[\#141312\] { color: #f9f0e6; }
+.theme-skin .text-\[\#c9e877\] { color: #4a7419; }
+.theme-skin .text-\[\#ffb4a8\] { color: #b0412b; }
+.theme-skin .text-\[\#b9e0ff\] { color: #2a64a0; }
+.theme-skin .text-\[\#f6e27a\] { color: #8d6408; }
+.theme-skin .text-\[\#c7b8ff\] { color: #5641b3; }
+.theme-skin .text-\[\#c9e877\]\/80 { color: #4a7419; }
+.theme-skin .beta-glass {
+  color: #6b4a2e;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.35) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(91, 59, 34, 0.18),
+    0 4px 10px -6px rgba(91, 59, 34, 0.35);
+}
+.theme-skin .beta-glass::after {
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.8) 50%, transparent 65%);
+}
+
+/* Sand: faded text needs more contrast on a light page, so each step is lifted while keeping its order. */
+.theme-skin .text-ink\/25 { color: color-mix(in oklab, var(--color-ink) 46%, transparent); }
+.theme-skin .text-ink\/35 { color: color-mix(in oklab, var(--color-ink) 56%, transparent); }
+.theme-skin .text-ink\/40 { color: color-mix(in oklab, var(--color-ink) 60%, transparent); }
+.theme-skin .text-ink\/45 { color: color-mix(in oklab, var(--color-ink) 64%, transparent); }
+.theme-skin .text-ink\/50 { color: color-mix(in oklab, var(--color-ink) 68%, transparent); }
+.theme-skin .text-ink\/55 { color: color-mix(in oklab, var(--color-ink) 72%, transparent); }
+.theme-skin .text-ink\/60 { color: color-mix(in oklab, var(--color-ink) 76%, transparent); }
+.theme-skin .text-ink\/65 { color: color-mix(in oklab, var(--color-ink) 80%, transparent); }
+.theme-skin .text-ink\/70 { color: color-mix(in oklab, var(--color-ink) 84%, transparent); }
+.theme-skin .text-ink\/75 { color: color-mix(in oklab, var(--color-ink) 87%, transparent); }
+.theme-skin .text-ink\/80 { color: color-mix(in oklab, var(--color-ink) 90%, transparent); }
+.theme-skin .text-ink\/85 { color: color-mix(in oklab, var(--color-ink) 93%, transparent); }
+.theme-skin .text-mute { color: #75604d; }
+.theme-skin .hover\:text-ink:hover { color: var(--color-ink); }
+.theme-skin .disabled\:text-ink\/35:disabled { color: color-mix(in oklab, var(--color-ink) 45%, transparent); }
+
+/* Dashboard beta tag: small, crisp and outlined. */
+.beta-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8ccbff;
+  border: 1px solid rgba(140, 203, 255, 0.35);
+  background: rgba(140, 203, 255, 0.08);
+}
+.theme-skin .beta-tag {
+  color: #2a64a0;
+  border-color: rgba(42, 100, 160, 0.3);
+  background: rgba(42, 100, 160, 0.07);
+}
+
+/* Landing mode cards: a clean backdrop for the call illustration. */
+.mode-art {
+  background:
+    radial-gradient(80% 100% at 30% 0%, rgba(90, 99, 228, 0.45) 0%, rgba(90, 99, 228, 0) 70%),
+    linear-gradient(180deg, rgba(40, 38, 70, 0.55) 0%, rgba(40, 38, 70, 0) 100%);
+}
+
+.wave-bar {
+  transform-origin: center;
+  animation: wave 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  0% { transform: scaleY(0.35); opacity: 0.6; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-bar { animation: none; }
+}
+
+/* Readability: faded text is lifted a step on the dark theme. Kept in the utilities layer so hover
+   and state variants still win. The Sand theme has its own steps above. */
+@layer utilities {
+  .text-ink\/25 { color: color-mix(in oklab, var(--color-ink) 36%, transparent); }
+  .text-ink\/35 { color: color-mix(in oklab, var(--color-ink) 48%, transparent); }
+  .text-ink\/40 { color: color-mix(in oklab, var(--color-ink) 52%, transparent); }
+  .text-ink\/45 { color: color-mix(in oklab, var(--color-ink) 57%, transparent); }
+  .text-ink\/50 { color: color-mix(in oklab, var(--color-ink) 61%, transparent); }
+  .text-ink\/55 { color: color-mix(in oklab, var(--color-ink) 65%, transparent); }
+  .text-ink\/60 { color: color-mix(in oklab, var(--color-ink) 69%, transparent); }
+  .text-ink\/65 { color: color-mix(in oklab, var(--color-ink) 73%, transparent); }
+  .text-ink\/70 { color: color-mix(in oklab, var(--color-ink) 77%, transparent); }
+  .text-ink\/75 { color: color-mix(in oklab, var(--color-ink) 81%, transparent); }
+  .text-ink\/80 { color: color-mix(in oklab, var(--color-ink) 85%, transparent); }
+  .text-ink\/85 { color: color-mix(in oklab, var(--color-ink) 89%, transparent); }
+}
+
+/* Sand: crisp, fully opaque icon tiles and a light card for the selected sidebar row. */
+.theme-skin .glass-tile.opacity-80 { opacity: 1; }
+.theme-skin .glass-tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.12),
+    0 6px 14px -8px var(--tile-a);
+}
+.theme-skin .bg-white\/\[0\.07\] {
+  background-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 2px rgba(91, 59, 34, 0.1), inset 0 0 0 1px rgba(91, 59, 34, 0.08);
+}
+.theme-skin .hover\:bg-white\/\[0\.035\]:hover { background-color: rgba(255, 255, 255, 0.45); }
+
+/* Hero phone chat: messages and result cards ease in. */
+.msg-in {
+  animation: msg-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.hero-card-in {
+  animation: hero-card-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes hero-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-in, .hero-card-in { animation: none; }
+}
+
+/* Hero right panel: the same sky-to-lavender blue as the hand photo, so they meet without a seam. */
+.hero-panel {
+  background: linear-gradient(90deg, #a4d3f9 0%, #bcd9f8 42%, #d4e0f7 100%);
+}
+
+/* Hero steps: a thin line fills under the step the phone is playing. */
+.step-progress {
+  width: 0;
+  animation-name: step-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes step-progress {
+  to { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-progress { animation: none; width: 100%; }
+}
+
+
+/* Hero call card: a glowing blue panel whose edges melt into the light screen. */
+.call-glow {
+  background:
+    radial-gradient(90% 55% at 50% 0%, #8fe0ff 0%, rgba(143, 224, 255, 0) 70%),
+    linear-gradient(180deg, #5cc2ff 0%, #2e86f0 38%, #1d4fc9 70%, #1a2b8f 100%);
+  box-shadow: inset 0 0 34px 22px #f1f3f7;
+}
+
+/* The voice orb: a soft glowing sphere with a cyan core, a slow swirl inside, and a halo.
+   It swells while Vardaan speaks. */
+.voice-orb {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #9ff1ff 0%, #3cc3ff 26%, #1f7ef0 52%, #1a4fcf 68%, rgba(26, 79, 207, 0) 74%);
+  box-shadow: 0 0 46px 14px rgba(70, 190, 255, 0.4);
+  filter: blur(2.5px);
+  animation: voice-breathe 3.2s ease-in-out infinite;
+  transition: scale 600ms ease;
+}
+.voice-orb::after {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(160, 240, 255, 0.85), rgba(30, 90, 220, 0) 35%, rgba(120, 225, 255, 0.6) 55%, rgba(30, 90, 220, 0) 80%, rgba(160, 240, 255, 0.85));
+  filter: blur(6px);
+  animation: voice-swirl 5s linear infinite;
+}
+.voice-orb.is-speaking {
+  scale: 1.16;
+}
+.voice-orb.is-speaking::after {
+  animation-duration: 2.2s;
+}
+@keyframes voice-swirl {
+  to { rotate: 360deg; }
+}
+@keyframes voice-breathe {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb, .voice-orb::after { animation: none; }
+}
+
+/* Hero hand photo: sits on the panel's bottom edge; its top and sides fade into the panel. */
+.hand-stage {
+  transform-origin: bottom center;
+}
+.hand-photo {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 6%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 6%);
+  mask-composite: intersect;
+}
+@media (max-width: 640px) {
+  .hand-stage { scale: 0.64; }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .hand-stage { scale: 0.86; }
+}
