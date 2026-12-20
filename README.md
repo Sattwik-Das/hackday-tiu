@@ -1,5 +1,7 @@
 <div align="center">
 
+![Vardaan: the AI agent you can call for anything. Built at HackDay TIU for the Best Use of Cloudflare track](docs/banner.jpg)
+
 # Vardaan
 
 **The AI agent you can call for anything.**
@@ -12,9 +14,9 @@ quietly in the background, or live with you on the line. No apps, no screens, no
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white)
 ![Sarvam](https://img.shields.io/badge/Voice-Sarvam_AI-6A55D8)
+![Cloudflare](https://img.shields.io/badge/Deployed_on-Cloudflare_Workers-F38020?logo=cloudflare&logoColor=white)
+![HackDay TIU](https://img.shields.io/badge/HackDay_TIU-Best_Use_of_Cloudflare-E73427)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
-
-![Vardaan landing page](docs/home.jpg)
 
 </div>
 
@@ -23,6 +25,8 @@ quietly in the background, or live with you on the line. No apps, no screens, no
 ## Contents
 
 - [Why Vardaan](#why-vardaan)
+- [HackDay TIU](#hackday-tiu)
+- [Built on Cloudflare](#built-on-cloudflare)
 - [What it can do](#what-it-can-do)
 - [How it works](#how-it-works)
 - [Tech stack](#tech-stack)
@@ -55,6 +59,42 @@ It works in two modes:
 |---|---|
 | **Call & Cut** | Say what you need and hang up. Vardaan works in the background and calls you back with the result. |
 | **Talk & Help** | Stay on the line and work it out together: a confusing bill, a form, a decision or a reply to draft. |
+
+---
+
+## HackDay TIU
+
+Vardaan is **Team Fantastic 4**'s project for **HackDay TIU**, the hackathon at **Vivarta**, the
+technical fest of **Techno India University, West Bengal**.
+
+**Track: Best Use of Cloudflare**
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/tiu-logo-white.png"><img src="public/images/logos/tiu-logo-dark.png" alt="Techno India University" height="44"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <img src="public/images/logos/vivarta-logo.jpg" alt="Vivarta" height="44">
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/mlh-logo-white.svg"><img src="public/images/logos/mlh-logo-color.svg" alt="Major League Hacking" height="40"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/takshila-white.png"><img src="public/images/logos/takshila-dark.png" alt="Takshila" height="44"></picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/cloudflare-white.svg"><img src="public/images/logos/cloudflare-color.svg" alt="Cloudflare" height="40"></picture>
+</p>
+
+![Vardaan landing page](docs/home.jpg)
+
+---
+
+## Built on Cloudflare
+
+Vardaan uses Cloudflare in four places:
+
+| Cloudflare product | How Vardaan uses it |
+|---|---|
+| **Cloudflare Workers** | Hosts the whole app (pages, API and the agent) on Cloudflare's global network, close to callers across India, built with OpenNext. |
+| **Cloudflare D1** | Stores users, tasks, drafts, memories, reminders, calls and messages in a serverless SQL database (`migrations/0001_vardaan.sql`). |
+| **Workers Builds** | Connected to this repository: every push builds and deploys automatically, with the result shown on the commit in GitHub. |
+| **Cloudflare Tunnel** (`cloudflared`) | `npm run phone` opens a free quick tunnel, so Sarvam's voice agent can reach a laptop during development with no account and no port forwarding. |
 
 ---
 
@@ -124,7 +164,8 @@ automatically if one is out of credit or fails.
 | Integrations | Google Calendar and Gmail (OAuth), SMTP email |
 | Auth | HMAC-signed session cookies, scrypt password hashing |
 | Storage | Cloudflare D1 on Workers, JSON for local development (`data/db.json`) |
-| Tunnel | ngrok, so Sarvam can reach your local machine |
+| Hosting | Cloudflare Workers via OpenNext, deployed by Workers Builds on every push |
+| Tunnel | Cloudflare Tunnel (`cloudflared`) or ngrok, so Sarvam can reach your local machine |
 
 ---
 
@@ -290,6 +331,9 @@ All routes are under `/api` and need a signed-in session unless noted.
 
 ## Deployment
 
+Vardaan is deployed on **Cloudflare Workers**, with its data in **Cloudflare D1**. The repository
+is connected through **Workers Builds**, so every push builds and deploys the app.
+
 ### Cloudflare Workers and D1
 
 The backend uses the `DB` binding for users, tasks, memories, reminders, calls and
@@ -329,10 +373,10 @@ The app deploys to [Vercel](https://vercel.com) as-is: import the repository, ad
 variables, and set `NEXT_PUBLIC_SITE_URL` and `PUBLIC_URL` to your domain. Then point the Sarvam
 tool and webhook at that domain.
 
-Before running it for real users, two pieces need production replacements:
+On Vercel, two pieces need production replacements:
 
-- **Storage.** `data/db.json` is not kept between serverless invocations. Replace `lib/db.ts` with a hosted database such as Neon, Supabase or Turso.
-- **Reminder calls.** `lib/scheduler.ts` runs on a timer inside a long-lived Node process. On serverless hosting, run the same check from a scheduled job instead.
+- **Storage.** Serverless functions don't keep `data/db.json`. Use a hosted database instead.
+- **Reminder calls.** `lib/scheduler.ts` runs on a timer inside a long-lived Node process. Run the same check from a scheduled job instead.
 
 ---
 
