@@ -27,7 +27,7 @@ const NAV: { id: View; label: string }[] = [
 
 type Data = { tasks: Task[]; memories: Memory[]; reminders: Reminder[]; calls: CallLog[]; messages: MessageLog[] };
 type Profile = { phone: string; lang: string; emergencyName?: string; emergencyEmail?: string };
-type Status = { ai: string | null; phone: boolean; phoneNumber: string | null; publicUrl: boolean; email: boolean; search?: string; google?: { configured: boolean; connected: boolean; email: string | null }; alerts?: "smtp" | "gmail" | null };
+type Status = { ai: string | null; phone: boolean; phoneNumber: string | null; publicUrl: boolean; email: boolean; search?: string; google?: { configured: boolean; connected: boolean; email: string | null }; github?: { connected: boolean; repo: string | null; login: string | null }; alerts?: "smtp" | "gmail" | null };
 type AgentStatus = { status: string; activeTasks: number; activeCalls: number };
 
 const CALL_LANGUAGES = [
@@ -210,7 +210,7 @@ export default function Dashboard({ user, demo = false }: { user: { name: string
   return (
     <div className={`min-h-svh bg-page text-ink lg:grid lg:grid-cols-[248px_minmax(0,1fr)] ${theme === "skin" ? "theme-skin" : ""}`}>
       <Notifications open={notifOpen} items={notices} onClose={() => setNotifOpen(false)} />
-      <aside className="nav-grid sticky top-0 hidden h-svh flex-col border-r px-4 py-6 lg:flex">
+      <aside className="nav-grid sticky top-0 z-30 hidden h-svh flex-col border-r px-4 py-6 lg:flex">
         <Link href="/" className="flex items-center gap-2.5 px-3">
           <span className="font-poster text-[21px] font-semibold uppercase tracking-[0.02em] text-ink">Vardaan</span>
           <span className="beta-glass">Beta</span>
@@ -302,7 +302,7 @@ export default function Dashboard({ user, demo = false }: { user: { name: string
         {view === "messages" && <Messages messages={data.messages} />}
         {view === "memory" && <MemoryView memories={data.memories} onChange={refresh} />}
         {view === "reminders" && <RemindersView reminders={data.reminders} hasPhone={Boolean(profile.phone)} phoneReady={Boolean(status?.phone)} onChange={refresh} />}
-        {view === "integrations" && <Integrations status={status} />}
+        {view === "integrations" && <Integrations status={status} onChange={() => api<Status>("/api/status").then(setStatus).catch(() => {})} />}
         {view === "settings" && (
           <Settings
             profile={profile}
@@ -368,25 +368,15 @@ function AccountMenu({
       {open && (
         <div
           role="menu"
-          className="absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded-[14px] border border-white/10 bg-[#1b1a18]/95 shadow-[0_20px_48px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+          className="absolute bottom-full left-0 z-40 mb-2 w-max min-w-full max-w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-[14px] border border-white/10 bg-[#1b1a18]/95 shadow-[0_20px_48px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl"
         >
-          <div className="flex items-start gap-3 px-3.5 py-3">
+          <div className="flex items-center gap-3 px-3.5 py-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#8ccbff]/25 to-[#8ccbff]/10 text-[12.5px] font-semibold tracking-wide text-[#cfe9ff] ring-1 ring-[#8ccbff]/20">
               {initials(user.name)}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium text-ink">{user.name}</span>
-              <span className="mt-0.5 block text-[12px] leading-[1.35] text-ink/50 [overflow-wrap:anywhere]">
-                {user.email.includes("@") ? (
-                  <>
-                    {user.email.slice(0, user.email.indexOf("@"))}
-                    <wbr />
-                    {user.email.slice(user.email.indexOf("@"))}
-                  </>
-                ) : (
-                  user.email
-                )}
-              </span>
+              <span className="mt-0.5 block truncate text-[12px] text-ink/50" title={user.email}>{user.email}</span>
               {phone && <span className="mt-0.5 block truncate text-[12px] tabular-nums text-ink/40">{phone}</span>}
             </span>
           </div>
