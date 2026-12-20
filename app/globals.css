@@ -872,14 +872,10 @@ body {
 @media (min-width: 1280px) and (max-height: 760px) {
   .hand-stage { scale: 0.76; }
 }
-
-/* The green "live" dot beside the hero's demo label. */
-.live-ping {
-  animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+/* Big screens (large iMacs and external displays): zoom the phone in to fill the taller panel. */
+@media (min-width: 1800px) and (min-height: 960px) {
+  .hand-stage { scale: 1.18; }
 }
-@keyframes live-ping {
-  75%, 100% { transform: scale(2.6); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-ping { animation: none; opacity: 0; }
+@media (min-width: 2200px) and (min-height: 1150px) {
+  .hand-stage { scale: 1.3; }
 }
