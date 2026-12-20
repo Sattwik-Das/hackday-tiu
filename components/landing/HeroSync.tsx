@@ -52,7 +52,7 @@ const STEPS = [
 export function HeroSteps() {
   const { scene } = useHeroScene();
   return (
-    <div aria-hidden="true" className="mt-7 flex flex-wrap gap-2 lg:mt-[clamp(20px,4vh,40px)]">
+    <div aria-hidden="true" className="mt-4 flex flex-wrap gap-2">
       {STEPS.map((s, i) => {
         const active = i === scene;
         return (
