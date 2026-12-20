@@ -851,7 +851,7 @@ body {
   mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 6%);
   mask-composite: intersect;
 }
-/* The stage is a fixed 559 by 700 (plus the result cards either side, about 700 across), so it is
+/* The stage is a fixed 525 by 700 (plus the result cards either side, about 700 across), so it is
    scaled to fit each layout: stacked on phones and tablets, half the screen from lg up. */
 .hand-stage { scale: 0.62; }
 @media (min-width: 640px) {
