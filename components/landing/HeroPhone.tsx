@@ -145,14 +145,15 @@ export default function HeroPhone() {
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-center text-left">
-      {/* The photo is 1121 by 1403; shown 700 tall, its screen sits at (139, 63), 276 by 598. */}
-      <div className="hand-stage relative h-[700px] w-[559px] shrink-0">
-        <div className="absolute left-[139px] top-[63px] flex h-[598px] w-[276px] flex-col overflow-hidden rounded-[34px] bg-[#f1f3f7] px-3 pt-[38px]">
-          {/* iPhone status bar, laid out around the photo's camera cutout (96 to 182 px across). */}
+    <div aria-hidden="true" className="hand-wrap pointer-events-none absolute inset-0 flex items-end justify-center text-left">
+      {/* The photo is 1086 by 1448; shown 700 tall, its screen sits at (127, 55), 257 by 549. */}
+      <div className="hand-stage relative h-[700px] w-[525px] shrink-0">
+        <div className="absolute left-[127px] top-[55px] flex h-[549px] w-[257px] flex-col overflow-hidden rounded-[34px] bg-[#f1f3f7] px-3 pt-[38px]">
+          {/* iPhone status bar around a drawn camera pill (the photo's screen is plain black). */}
           <div className="absolute inset-x-0 top-[12px] flex h-[18px] items-center text-[#0e0f12]">
-            <span className="flex w-[96px] justify-center text-[13px] font-semibold tracking-[-0.01em]">9:41</span>
-            <span className="ml-auto flex w-[94px] items-center justify-center gap-[5px]">
+            <span className="flex w-[88px] justify-center text-[13px] font-semibold tracking-[-0.01em]">9:41</span>
+            <span aria-hidden className="absolute left-1/2 top-[-3px] h-[24px] w-[78px] -translate-x-1/2 rounded-full bg-black" />
+            <span className="ml-auto flex w-[88px] items-center justify-center gap-[5px]">
               <svg viewBox="0 0 17 11" aria-hidden className="h-[10px] w-[16px] fill-current">
                 <rect x="0" y="7" width="3" height="4" rx="0.8" />
                 <rect x="4.6" y="5" width="3" height="6" rx="0.8" />
@@ -205,13 +206,13 @@ export default function HeroPhone() {
         </div>
 
         {/* The hand and phone, on top: the screen is transparent, so the call shows through. */}
-        <Image src="/images/hero-hand.png" alt="" width={1121} height={1403} priority className="hand-photo absolute inset-0 h-full w-full select-none" />
+        <Image src="/images/hero-hand.png" alt="" width={1086} height={1448} priority className="hand-photo absolute inset-0 h-full w-full select-none" />
 
         {/* What the latest request did, top left, and what happens next, bottom right. */}
         {card && (
           <>
             <ResultCard key={`a${card.key}`} card={CARDS[card.index][0]} spot="-left-[66px] top-[6%]" leaving={false} delay={0} />
-            <ResultCard key={`b${card.key}`} card={CARDS[card.index][1]} spot="left-[444px] top-[68%]" leaving={false} delay={0} />
+            <ResultCard key={`b${card.key}`} card={CARDS[card.index][1]} spot="left-[413px] top-[68%]" leaving={false} delay={0} />
           </>
         )}
       </div>
