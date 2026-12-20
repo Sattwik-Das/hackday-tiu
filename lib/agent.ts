@@ -4,6 +4,7 @@ import { mailConfigured } from "@/lib/mail";
 import { list, change, find, insert, newId, now, type Draft, type Task } from "@/lib/db";
 import { notifyUser } from "@/lib/phone";
 import { webSearch, formatResults } from "@/lib/search";
+import { recordTokens } from "@/lib/usage";
 
 // The Vardaan agent. Two entry points, matching the product's two modes:
 //   talk()    – Talk & Help: a live conversation; replies are short and spoken aloud.
@@ -118,7 +119,18 @@ function makeDraft(args: Record<string, unknown>): Draft | null {
 
 export type TalkTurn = { role: "user" | "assistant"; content: string };
 
-export async function talk(userId: string, history: TalkTurn[]) {
+export async function talk(userId: string, history: TalkTurn[], on?: { callId?: string }) {
+  let tokens = 0;
+  try {
+    const result = await talkSteps(userId, history, (n) => (tokens += n));
+    return { ...result, tokens };
+  } finally {
+    // Count what was spent even if the model failed partway.
+    await recordTokens(userId, tokens, { callId: on?.callId });
+  }
+}
+
+async function talkSteps(userId: string, history: TalkTurn[], spend: (tokens: number) => void) {
   const messages: ChatMessage[] = [{ role: "system", content: await context(userId) }, ...history.slice(-10)];
   const tools = [TOOLS.web_search, TOOLS.save_memory, TOOLS.set_reminder, TOOLS.draft_message, TOOLS.start_task, ...(await appTools(userId))];
   let createdTaskId: string | undefined;
@@ -126,7 +138,8 @@ export async function talk(userId: string, history: TalkTurn[]) {
   const startedTaskIds: string[] = [];
 
   for (let i = 0; i < MAX_STEPS; i++) {
-    const { content, toolCalls } = await chat(messages, tools);
+    const { content, toolCalls, tokens } = await chat(messages, tools);
+    spend(tokens);
     if (!toolCalls.length) return { reply: content?.trim() || "Sorry, I didn't catch that.", taskId: createdTaskId, startedTaskIds };
 
     messages.push({ role: "assistant", content, tool_calls: toolCalls });
@@ -231,11 +244,13 @@ export async function runTask(taskId: string) {
     { role: "user", content: brief },
   ];
   const tools = [...Object.values(TOOLS), ...(await appTools(task.userId))];
+  let tokens = 0;
 
   try {
     for (let i = 0; i < MAX_STEPS; i++) {
       if (await isCancelled(taskId)) return;
-      const { content, toolCalls } = await chat(messages, tools);
+      const { content, toolCalls, tokens: used } = await chat(messages, tools);
+      tokens += used;
       if (!toolCalls.length) {
         await finishTask(taskId, content?.trim() || "Done.", false);
         return;
@@ -296,6 +311,8 @@ export async function runTask(taskId: string) {
     await finishTask(taskId, "I've done what I can on this. Review the details below.", false);
   } catch (err) {
     await updateTask(taskId, { status: "failed", error: err instanceof Error ? err.message : "Something went wrong." });
+  } finally {
+    await recordTokens(task.userId, tokens, { taskId });
   }
 }
 

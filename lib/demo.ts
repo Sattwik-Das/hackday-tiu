@@ -25,6 +25,8 @@ export function demoData() {
     passwordHash: "", // Never matches a password: the demo is entered only through /demo.
     phone: PHONE,
     lang: "en-IN",
+    // Sample AI token usage for the dashboard ring. `day` is today, so the count shows as today's.
+    usage: { total: 184_230, today: 23_480, day: new Date().toLocaleDateString("en-CA", { timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" }) },
     createdAt: ago(60 * 24 * 6),
   };
   const u = { userId: DEMO_USER_ID };
@@ -33,6 +35,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-task-landlord",
+      tokens: 4120,
       request: "Email my landlord the kitchen tap is leaking and ask when it can be fixed",
       status: "needs_approval",
       steps: ["Find the landlord's email", "Draft the message", "Wait for approval"],
@@ -54,6 +57,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-task-phones",
+      tokens: 9870,
       request: "Compare the best phones under ₹15,000 for my mother: big screen, loud speaker, simple to use",
       status: "done",
       steps: ["Search current phones under ₹15,000", "Shortlist for screen, speaker and ease of use", "Call back with the results"],
@@ -67,6 +71,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-task-gas",
+      tokens: 2360,
       request: "Book a gas cylinder refill for Maa's house in Kolkata",
       status: "needs_input",
       steps: ["Get the gas agency and consumer number", "Prepare the booking message", "Confirm with you"],
@@ -79,6 +84,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-task-doctor",
+      tokens: 3410,
       request: "Message Dr Banerjee's clinic to move Papa's appointment to Friday morning",
       status: "done",
       steps: ["Draft the message to the clinic", "Wait for approval", "Send"],
@@ -102,6 +108,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-call-1",
+      tokens: 1840,
       direction: "outbound",
       reason: "Call me",
       phone: PHONE,
@@ -123,6 +130,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-call-2",
+      tokens: 2760,
       direction: "outbound",
       reason: "Task result: Compare the best phones under ₹15,000 for my mother",
       phone: PHONE,
@@ -144,6 +152,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-call-3",
+      tokens: 1290,
       direction: "inbound",
       reason: "You called Vardaan",
       phone: PHONE,
@@ -165,6 +174,7 @@ export function demoData() {
     {
       ...u,
       id: "demo-call-4",
+      tokens: 880,
       direction: "outbound",
       reason: "Reminder: Pay the electricity bill",
       phone: PHONE,

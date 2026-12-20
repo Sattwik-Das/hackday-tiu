@@ -141,6 +141,8 @@ export async function chat(messages: ChatMessage[], tools: ToolSpec[]) {
   if (!all.length) throw new LLMNotConfigured();
 
   const errors: string[] = [];
+  // Tokens spent on empty replies that were thrown away still count.
+  let wasted = 0;
   for (const p of all) {
     if (coolingDown(p.name)) continue;
     for (const model of p.models) {
@@ -155,18 +157,21 @@ export async function chat(messages: ChatMessage[], tools: ToolSpec[]) {
       void debugLog(`${p.name}/${model} HTTP ${res.status} ${Date.now() - started}ms msgs=${messages.length}`);
 
       if (res.ok) {
-        const data = (await res.json()) as { choices?: { message?: Record<string, unknown> }[] };
+        const data = (await res.json()) as { choices?: { message?: Record<string, unknown> }[]; usage?: { total_tokens?: number; prompt_tokens?: number; completion_tokens?: number } };
+        // Tokens this request used, as the provider reports them (0 if it doesn't).
+        const tokens = data.usage?.total_tokens ?? (data.usage?.prompt_tokens ?? 0) + (data.usage?.completion_tokens ?? 0);
         const message = data?.choices?.[0]?.message;
         const content = (message?.content as string | null | undefined) ?? null;
         const toolCalls = (message?.tool_calls as ToolCall[] | undefined) ?? [];
         // Reasoning models sometimes spend the whole answer "thinking" and return nothing. A blank
         // reply would be spoken as "Sorry, I didn't catch that", so ask the next model instead.
         if (!content?.trim() && !toolCalls.length) {
+          wasted += tokens;
           errors.push(`${p.name}/${model}: empty reply`);
           console.warn(`LLM ${p.name}/${model} returned an empty reply; trying the next one.`);
           continue;
         }
-        return { content, toolCalls };
+        return { content, toolCalls, tokens: tokens + wasted };
       }
       const text = await res.text().catch(() => "");
       errors.push(`${p.name}/${model} (${res.status}): ${text.slice(0, 200)}`);

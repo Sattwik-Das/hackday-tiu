@@ -24,7 +24,7 @@ export async function agentReply(call: CallLog, speech: string, onTasks: (ids: s
 
   let reply: string;
   try {
-    const result = await talk(call.userId, enrichedHistory);
+    const result = await talk(call.userId, enrichedHistory, { callId: call.id });
     reply = result.reply;
     if (result.startedTaskIds.length) {
       await updateCall(call.id, (c) => void c.taskIds.push(...result.startedTaskIds));

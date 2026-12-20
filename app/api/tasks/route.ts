@@ -1,8 +1,9 @@
 import { NextResponse, after } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { runTask } from "@/lib/agent";
-import { list, insert, newId, now } from "@/lib/db";
+import { find, list, insert, newId, now } from "@/lib/db";
 import { expireStuckCalls } from "@/lib/scheduler";
+import { usageView } from "@/lib/usage";
 
 // Everything the console needs for the signed-in user.
 export async function GET() {
@@ -17,7 +18,9 @@ export async function GET() {
   tasks.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   calls.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   messages.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const data = { tasks, memories, reminders, calls, messages };
+  // Token usage for the dashboard ring. The session user can be stale, so read it fresh.
+  const fresh = await find("users", { id: user.id });
+  const data = { tasks, memories, reminders, calls, messages, usage: usageView(fresh) };
   return NextResponse.json(data);
 }
 

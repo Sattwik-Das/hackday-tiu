@@ -8,6 +8,7 @@ import { api } from "@/components/dashboard/api";
 import Integrations from "@/components/dashboard/Integrations";
 import Notifications, { Bell, type Notice } from "@/components/dashboard/Notifications";
 import BrandLogo from "@/components/dashboard/BrandLogo";
+import TokenRing, { TokenChip, type Usage } from "@/components/dashboard/TokenRing";
 import Icon from "@/components/docs/Icon";
 import type { IconName } from "@/lib/docs-content";
 import type { CallLog, Memory, MessageLog, Reminder, Task } from "@/lib/db";
@@ -25,7 +26,7 @@ const NAV: { id: View; label: string }[] = [
   { id: "settings", label: "Settings" },
 ];
 
-type Data = { tasks: Task[]; memories: Memory[]; reminders: Reminder[]; calls: CallLog[]; messages: MessageLog[] };
+type Data = { tasks: Task[]; memories: Memory[]; reminders: Reminder[]; calls: CallLog[]; messages: MessageLog[]; usage?: Usage };
 type Profile = { phone: string; lang: string; emergencyName?: string; emergencyEmail?: string };
 type Status = { ai: string | null; phone: boolean; phoneNumber: string | null; publicUrl: boolean; email: boolean; search?: string; google?: { configured: boolean; connected: boolean; email: string | null }; github?: { connected: boolean; repo: string | null; login: string | null }; alerts?: "smtp" | "gmail" | null };
 type AgentStatus = { status: string; activeTasks: number; activeCalls: number };
@@ -249,6 +250,7 @@ export default function Dashboard({ user, demo = false }: { user: { name: string
             <span className="beta-glass">Beta</span>
           </Link>
           <div className="flex items-center gap-3">
+            <TokenRing usage={data.usage} />
             <ThemeSwitch theme={theme} onChange={changeTheme} />
             <Bell count={unread} onClick={() => setNotifOpen(true)} />
             <button onClick={callMe} className="waitlist-button flex h-8 cursor-pointer items-center rounded-[8px] px-3 text-[12px]">
@@ -280,6 +282,7 @@ export default function Dashboard({ user, demo = false }: { user: { name: string
             <span className="text-ink/85">{NAV.find((n) => n.id === view)?.label}</span>
           </p>
           <div className="flex items-center gap-2.5">
+            <TokenRing usage={data.usage} />
             <ThemeSwitch theme={theme} onChange={changeTheme} />
             <Bell count={unread} onClick={() => setNotifOpen(true)} />
           </div>
@@ -905,6 +908,11 @@ function Calls({ calls, tasks, onCall, onToast }: { calls: CallLog[]; tasks: Tas
                         {kind.label} · {c.phone}
                         <span className="md:hidden"> · {when(c.startedAt)}</span>
                       </p>
+                      {!!c.tokens && (
+                        <p className="mt-0.5">
+                          <TokenChip tokens={c.tokens} />
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className="hidden text-[13px] text-ink/60 md:block">{when(c.startedAt)}</span>

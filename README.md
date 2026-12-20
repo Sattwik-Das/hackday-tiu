@@ -105,6 +105,7 @@ Vardaan uses Cloudflare in four places:
 - **Web research.** Prices, comparisons and how-tos, summarised and read back to you.
 - **Google Calendar.** Check your schedule and book events, with a Meet link if you want one.
 - **Gmail.** Search and read your inbox: "Any unread emails from my professor?"
+- **AI usage you can see.** A ring on the dashboard shows the AI tokens Vardaan spent today against a daily budget, and every task and call shows its own count.
 - **Coding tasks by phone.** "Fix the login bug while I'm out." Vardaan hands it to a coding agent in your GitHub repo, calls you when the pull request is ready, and merges only when you say yes.
 - **Weather.** Today's weather or the forecast for any place.
 - **Memory.** Remembers your city, contacts and preferences. You can see and delete everything it knows.
@@ -240,6 +241,7 @@ All settings live in `.env.local`. See [.env.example](.env.example) for the full
 | `PUBLIC_URL` | Phone calls | Public HTTPS address Sarvam can reach (your ngrok static domain locally) |
 | `NGROK_AUTHTOKEN` | Phone calls | Used by `npm run tunnel` and `npm run phone` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Google Calendar and Gmail |
+| `DAILY_TOKEN_BUDGET` | Optional | What the dashboard's token ring fills up to each day (default `200000`; not a hard limit) |
 | `GITHUB_WEBHOOK_SECRET` | Optional | Instant call-backs when the coding agent finishes (GitHub repository webhook) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional | Sending email over SMTP |
 | `NEXT_PUBLIC_SITE_URL` | Production | Canonical site URL |

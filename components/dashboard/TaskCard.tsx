@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/components/dashboard/api";
+import { TokenChip } from "@/components/dashboard/TokenRing";
 import type { CodeJob, Draft, Task } from "@/lib/db";
 
 export const STATUS: Record<Task["status"], { label: string; tone: string; dot: string }> = {
@@ -75,7 +76,10 @@ export default function TaskCard({ task, onChange, onToast }: { task: Task; onCh
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] leading-[22px] text-ink">{task.request}</p>
-          <p className="mt-1 text-[12px] text-ink/45">{ago(task.createdAt)}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink/45">
+            {ago(task.createdAt)}
+            <TokenChip tokens={task.tokens} />
+          </p>
         </div>
         <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] ${s.tone}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${s.dot} ${inProgress(task) ? "animate-pulse" : ""}`} />

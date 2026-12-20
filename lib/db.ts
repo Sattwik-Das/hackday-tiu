@@ -20,8 +20,12 @@ export type User = {
   google?: GoogleLink;
   /** GitHub repository linked for coding tasks. Server-side only: never send to the browser. */
   github?: GitHubLink;
+  /** AI tokens Vardaan spent for this user. `today` counts the day `day` (YYYY-MM-DD, app time zone). */
+  usage?: TokenUsage;
   createdAt: string;
 };
+
+export type TokenUsage = { total: number; today: number; day: string };
 
 export type GitHubLink = {
   /** GitHub login of the token's owner. */
@@ -88,6 +92,8 @@ export type Task = {
   error?: string;
   /** Set when the task is a coding job in the user's GitHub repo. */
   code?: CodeJob;
+  /** AI tokens spent on this task. */
+  tokens?: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -125,6 +131,8 @@ export type CallLog = {
   answeredAt?: string;
   endedAt?: string;
   durationSec?: number;
+  /** AI tokens spent answering on this call. */
+  tokens?: number;
 };
 
 /** A text message sent to or received from the user. */
@@ -216,9 +224,9 @@ type Table = keyof Data;
 type RecordOf<K extends Table> = Data[K][number];
 type Filter<K extends Table> = Partial<RecordOf<K>>;
 
-const jsonFields = new Set(["google", "github", "code", "steps", "answers", "drafts", "turns", "taskIds"]);
+const jsonFields = new Set(["google", "github", "code", "usage", "steps", "answers", "drafts", "turns", "taskIds"]);
 // Columns whose names don't follow camelCase -> snake_case.
-const RENAMED: Record<string, string> = { google: "google_data", github: "github_data", code: "code_job" };
+const RENAMED: Record<string, string> = { google: "google_data", github: "github_data", code: "code_job", usage: "usage_data" };
 const FIELD_OF = Object.fromEntries(Object.entries(RENAMED).map(([k, v]) => [v, k]));
 const column = (key: string) => RENAMED[key] ?? key.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
 type Value = string | number | null;
