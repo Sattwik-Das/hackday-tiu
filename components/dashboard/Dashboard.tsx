@@ -405,7 +405,7 @@ function AccountMenu({
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#8ccbff]/25 to-[#8ccbff]/10 text-[12px] font-semibold tracking-wide text-[#cfe9ff] ring-1 ring-[#8ccbff]/20">{initials(user.name)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-ink">{user.name}</span>
-          <span className="block truncate text-[11.5px] text-ink/45">{phone || user.email}</span>
+          <span className="block truncate text-[11.5px] text-ink/45" title={user.email}>{user.email}</span>
         </span>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-ink/40" aria-hidden>
           <path d="M5 6l3-3 3 3M5 10l3 3 3-3" />
