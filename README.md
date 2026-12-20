@@ -1,13 +1,15 @@
 <div align="center">
 
-![Vardaan: the AI agent you can call for anything. Built at HackDay TIU for the Best Use of Cloudflare track](docs/banner.jpg)
+![Vardaan: the AI agent you can call for anything. HackDay TIU, Best Use of Cloudflare track](docs/banner.jpg)
 
-# Vardaan
+<br />
 
-**The AI agent you can call for anything.**
+![Vardaan landing page](docs/home.jpg)
 
-Call Vardaan, say what you need in your own language, and it gets done:<br />
-quietly in the background, or live with you on the line. No apps, no screens, no typing.
+<br />
+
+**Call Vardaan, say what you need in your own language, and it gets done.**<br />
+Quietly in the background, or live with you on the line. No apps, no screens, no typing.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -19,6 +21,25 @@ quietly in the background, or live with you on the line. No apps, no screens, no
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
 
 </div>
+
+---
+
+## Why Vardaan
+
+Getting everyday things done still means switching between apps, typing on small screens and
+waiting on hold. That shuts out people who aren't comfortable with apps, and wastes everyone
+else's time.
+
+Vardaan turns a phone call into a personal agent. You describe the task in plain speech, in
+English, Hindi, Hinglish or another Indian language. Vardaan plans the steps, checks the details
+with you and does the work. It never acts on anything that matters without your approval.
+
+It works in two modes:
+
+| Mode | What happens |
+|---|---|
+| **Call & Cut** | Say what you need and hang up. Vardaan works in the background and calls you back with the result. |
+| **Talk & Help** | Stay on the line and work it out together: a confusing bill, a form, a decision or a reply to draft. |
 
 ---
 
@@ -43,25 +64,6 @@ quietly in the background, or live with you on the line. No apps, no screens, no
 
 ---
 
-## Why Vardaan
-
-Getting everyday things done still means switching between apps, typing on small screens and
-waiting on hold. That shuts out people who aren't comfortable with apps, and wastes everyone
-else's time.
-
-Vardaan turns a phone call into a personal agent. You describe the task in plain speech, in
-English, Hindi, Hinglish or another Indian language. Vardaan plans the steps, checks the details
-with you and does the work. It never acts on anything that matters without your approval.
-
-It works in two modes:
-
-| Mode | What happens |
-|---|---|
-| **Call & Cut** | Say what you need and hang up. Vardaan works in the background and calls you back with the result. |
-| **Talk & Help** | Stay on the line and work it out together: a confusing bill, a form, a decision or a reply to draft. |
-
----
-
 ## HackDay TIU
 
 Vardaan is **Team Fantastic 4**'s project for **HackDay TIU**, the hackathon at **Vivarta**, the
@@ -72,7 +74,7 @@ technical fest of **Techno India University, West Bengal**.
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/tiu-logo-white.png"><img src="public/images/logos/tiu-logo-dark.png" alt="Techno India University" height="44"></picture>
   &nbsp;&nbsp;&nbsp;
-  <img src="public/images/logos/vivarta-logo.jpg" alt="Vivarta" height="44">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/vivarta-white.png"><img src="public/images/logos/vivarta-dark.png" alt="Vivarta" height="52"></picture>
   &nbsp;&nbsp;&nbsp;
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/mlh-logo-white.svg"><img src="public/images/logos/mlh-logo-color.svg" alt="Major League Hacking" height="40"></picture>
   &nbsp;&nbsp;&nbsp;
@@ -80,8 +82,6 @@ technical fest of **Techno India University, West Bengal**.
   &nbsp;&nbsp;&nbsp;
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/images/logos/cloudflare-white.svg"><img src="public/images/logos/cloudflare-color.svg" alt="Cloudflare" height="40"></picture>
 </p>
-
-![Vardaan landing page](docs/home.jpg)
 
 ---
 
