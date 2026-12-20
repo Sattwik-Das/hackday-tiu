@@ -370,14 +370,24 @@ function AccountMenu({
           role="menu"
           className="absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded-[14px] border border-white/10 bg-[#1b1a18]/95 shadow-[0_20px_48px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl"
         >
-          <div className="flex items-center gap-3 px-3.5 py-3">
+          <div className="flex items-start gap-3 px-3.5 py-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#8ccbff]/25 to-[#8ccbff]/10 text-[12.5px] font-semibold tracking-wide text-[#cfe9ff] ring-1 ring-[#8ccbff]/20">
               {initials(user.name)}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium text-ink">{user.name}</span>
-              <span className="block truncate text-[12px] text-ink/50" title={user.email}>{user.email}</span>
-              {phone && <span className="block truncate text-[12px] tabular-nums text-ink/40">{phone}</span>}
+              <span className="mt-0.5 block text-[12px] leading-[1.35] text-ink/50 [overflow-wrap:anywhere]">
+                {user.email.includes("@") ? (
+                  <>
+                    {user.email.slice(0, user.email.indexOf("@"))}
+                    <wbr />
+                    {user.email.slice(user.email.indexOf("@"))}
+                  </>
+                ) : (
+                  user.email
+                )}
+              </span>
+              {phone && <span className="mt-0.5 block truncate text-[12px] tabular-nums text-ink/40">{phone}</span>}
             </span>
           </div>
           <div className="h-px bg-white/[0.07]" />
