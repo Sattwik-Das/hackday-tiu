@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { read } from "@/lib/db";
+import { activeStatuses } from "@/lib/db";
 import { provider } from "@/lib/llm";
 import { sarvamCallsConfigured } from "@/lib/sarvam-calls";
 import { expireStuckCalls } from "@/lib/scheduler";
@@ -12,14 +12,8 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
 
   // The dashboard polls this, so a call whose result never came back is closed as soon as it's due.
-  await expireStuckCalls();
-
-  const { activeTasks, activeCalls } = await read((d) => ({
-    activeTasks: d.tasks.filter((t) => t.userId === user.id && (t.status === "planning" || t.status === "working")),
-    activeCalls: d.calls.filter(
-      (c) => c.userId === user.id && (c.status === "queued" || c.status === "ringing" || c.status === "in-progress"),
-    ),
-  }));
+  await expireStuckCalls(user.id);
+  const { activeTasks, activeCalls } = await activeStatuses(user.id);
 
   let agentStatus: string;
   if (!provider()) {

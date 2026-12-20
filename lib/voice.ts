@@ -1,5 +1,5 @@
 import { talk } from "@/lib/agent";
-import { now, read, type CallLog } from "@/lib/db";
+import { list, now, type CallLog } from "@/lib/db";
 import { updateCall } from "@/lib/phone";
 
 // The brain of a phone call. Sarvam's voice agent handles speaking and listening; for each thing the
@@ -42,7 +42,7 @@ export async function agentReply(call: CallLog, speech: string, onTasks: (ids: s
 /** Read the summary from any tasks linked to this call, for context injection. */
 async function getTaskContext(call: CallLog): Promise<string | null> {
   if (!call.taskIds.length) return null;
-  const tasks = await read((d) => d.tasks.filter((t) => t.userId === call.userId && call.taskIds.includes(t.id) && t.summary));
+  const tasks = (await list("tasks", { userId: call.userId })).filter(t => call.taskIds.includes(t.id) && t.summary);
   if (!tasks.length) return null;
   return tasks.map((t) => `${t.request}: ${t.summary}`).join("; ");
 }

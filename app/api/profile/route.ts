@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { EMAIL_RE, getCurrentUser } from "@/lib/auth";
-import { read, write } from "@/lib/db";
+import { change, find } from "@/lib/db";
 import { normalisePhone } from "@/lib/phone";
 import { PHONE_LANGUAGES } from "@/lib/sarvam-calls";
 
@@ -14,7 +14,7 @@ const view = (u?: { phone?: string; lang?: string; emergencyName?: string; emerg
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
-  const full = await read((d) => d.users.find((u) => u.id === user.id));
+  const full = await find("users", { id: user.id });
   return NextResponse.json({ name: full?.name, email: full?.email, ...view(full) });
 }
 
@@ -38,18 +38,20 @@ export async function POST(req: Request) {
   }
   const emergencyName = typeof body?.emergencyName === "string" ? body.emergencyName.trim().slice(0, 80) : undefined;
 
-  const taken = phone ? await read((d) => d.users.some((u) => u.phone === phone && u.id !== user.id)) : false;
-  if (taken) return NextResponse.json({ error: "That number is already linked to another account." }, { status: 409 });
+  const taken = phone ? await find("users", { phone }) : undefined;
+  if (taken && taken.id !== user.id) return NextResponse.json({ error: "That number is already linked to another account." }, { status: 409 });
 
-  const saved = await write((d) => {
-    const u = d.users.find((x) => x.id === user.id);
-    if (!u) return null;
+  const saved = await change("users", user.id, (u) => {
     if (phone !== undefined) u.phone = phone;
     if (body?.phone === "") u.phone = undefined;
     if (lang) u.lang = lang;
     if (emergencyEmail !== undefined) u.emergencyEmail = emergencyEmail || undefined;
     if (emergencyName !== undefined) u.emergencyName = emergencyName || undefined;
     return view(u);
+  }).catch(err => {
+    if (String(err).includes("UNIQUE constraint failed: users.phone")) return null;
+    throw err;
   });
+  if (saved === null) return NextResponse.json({ error: "That number is already linked to another account." }, { status: 409 });
   return NextResponse.json(saved);
 }

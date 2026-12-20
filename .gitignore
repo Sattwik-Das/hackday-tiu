@@ -6,3 +6,6 @@ out
 next-env.d.ts
 *.tsbuildinfo
 data/
+.open-next/
+.wrangler/
+.dev.vars*

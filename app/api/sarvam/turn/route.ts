@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { runTask } from "@/lib/agent";
 import { openingLine } from "@/lib/call-script";
-import { newId, now, write, type CallLog } from "@/lib/db";
+import { change, find, insert, activeCalls, newId, now, type CallLog } from "@/lib/db";
 import { normalisePhone } from "@/lib/phone";
 import { latestUserMessage, validSarvamSecret } from "@/lib/sarvam-calls";
 import { agentReply } from "@/lib/voice";
@@ -59,46 +59,30 @@ function forSpeech(text: string) {
  */
 async function findOrStartCall(interactionId: string, phone: string | null): Promise<CallLog | null> {
   const recent = Date.now() - 15 * 60_000;
-  const call = await write((d) => {
-    const linked = interactionId ? d.calls.find((c) => c.sarvamInteractionId === interactionId) : undefined;
-    if (linked) return { ...linked };
+  if (interactionId) {
+    const linked = await find("calls", { sarvamInteractionId: interactionId });
+    if (linked) return linked;
+  }
+  const placed = (await activeCalls()).reverse().find(c =>
+    (phone ? c.direction === "outbound" && c.phone === phone && !c.sarvamInteractionId : !interactionId || !c.sarvamInteractionId)
+    && Date.parse(c.startedAt) >= recent
+  );
+  const user = placed ? await find("users", { id: placed.userId }) : phone ? await find("users", { phone }) : null;
+  if (!user) return null;
 
-    // The call Vardaan placed to this number (or, if the tool sent no phone or interaction id, the
-    // most recent call it placed or is on).
-    const placed = [...d.calls]
-      .reverse()
-      .find(
-        (c) =>
-          (phone ? c.direction === "outbound" && c.phone === phone && !c.sarvamInteractionId : !interactionId || !c.sarvamInteractionId) &&
-          ["queued", "ringing", "in-progress"].includes(c.status) &&
-          Date.parse(c.startedAt) >= recent,
-      );
-    if (!phone && !placed) return null;
-    const user = d.users.find((u) => u.id === placed?.userId) ?? d.users.find((u) => u.phone === phone);
-    if (!user) return null;
-
-    let c = placed;
-    if (!c) {
-      c = {
-        id: newId(),
-        userId: user.id,
-        direction: "inbound",
-        reason: "You called Vardaan",
-        phone: phone!,
-        status: "in-progress",
-        turns: [],
-        silences: 0,
-        taskIds: [],
-        startedAt: now(),
-      };
-      d.calls.push(c);
-    }
+  function connect(c: CallLog) {
     if (interactionId) c.sarvamInteractionId = interactionId;
     c.status = "in-progress";
     c.answeredAt ??= now();
-    // The greeting is spoken by Sarvam; log it so the transcript (and agent history) reads in order.
-    if (!c.turns.length) c.turns.push({ role: "assistant", content: openingLine(c, user.name), at: now() });
-    return { ...c };
+    if (!c.turns.length) c.turns.push({ role: "assistant", content: openingLine(c, user!.name), at: now() });
+    return c;
+  }
+  if (placed) return (await change("calls", placed.id, connect)) ?? null;
+  if (!phone) return null;
+  const call = connect({
+    id: newId(), userId: user.id, direction: "inbound", reason: "You called Vardaan",
+    phone, status: "in-progress", turns: [], silences: 0, taskIds: [], startedAt: now(),
   });
-  return call;
+  if (await insert("calls", call)) return call;
+  return interactionId ? (await find("calls", { sarvamInteractionId: interactionId })) ?? null : null;
 }

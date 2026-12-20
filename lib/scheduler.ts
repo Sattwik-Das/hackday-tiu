@@ -1,4 +1,4 @@
-import { now, read, write, type CallLog } from "@/lib/db";
+import { change, find, dueReminders, activeCalls, now, type CallLog } from "@/lib/db";
 import { startCall } from "@/lib/phone";
 import { sarvamCallsConfigured } from "@/lib/sarvam-calls";
 
@@ -10,14 +10,15 @@ const EVERY_MS = 30_000;
 
 export async function callDueReminders() {
   if (!sarvamCallsConfigured()) return;
-  const due = await write((d) => {
-    const list = d.reminders.filter((r) => r.dueAt && !r.calledAt && Date.parse(r.dueAt) <= Date.now());
-    const withPhone = list.filter((r) => d.users.find((u) => u.id === r.userId)?.phone);
-    withPhone.forEach((r) => (r.calledAt = now()));
-    return withPhone.map((r) => ({ userId: r.userId, title: r.title }));
-  });
-  for (const r of due) {
-    await startCall(r.userId, `Reminder: ${r.title}`).catch((err) => console.error("reminder call failed", err));
+  const at = now();
+  for (const reminder of await dueReminders(at)) {
+    if (!(await find("users", { id: reminder.userId }))?.phone) continue;
+    const claimed = await change("reminders", reminder.id, r => {
+      if (r.calledAt || !r.dueAt || Date.parse(r.dueAt) > Date.parse(at)) return false;
+      r.calledAt = at;
+      return true;
+    });
+    if (claimed) await startCall(reminder.userId, `Reminder: ${reminder.title}`).catch(err => console.error("reminder call failed", err));
   }
 }
 
@@ -36,20 +37,20 @@ function isStuck(c: CallLog, t: number) {
  * keep the agent looking busy. If Sarvam's result turns up later, the webhook still overwrites this.
  * Cheap to call often: it only writes when a call is actually stuck.
  */
-export async function expireStuckCalls() {
+export async function expireStuckCalls(userId?: string) {
   const t = Date.now();
-  if (!(await read((d) => d.calls.some((c) => isStuck(c, t))))) return;
-  await write((d) => {
-    for (const c of d.calls) {
-      if (!isStuck(c, t)) continue;
+  for (const call of await activeCalls(userId)) {
+    if (!isStuck(call, t)) continue;
+    await change("calls", call.id, c => {
+      if (!isStuck(c, t)) return;
       const ringing = c.status !== "in-progress";
       c.status = c.turns.length > 1 ? "completed" : ringing ? "no-answer" : "failed";
       c.endedAt ??= now();
       c.error ??= ringing
         ? "Sarvam never reported back on this call. Check that the tunnel is running (npm run phone), then try again."
         : "No call result from Sarvam. Is the tunnel (npm run phone) running?";
-    }
-  });
+    });
+  }
 }
 
 export function startScheduler() {
@@ -59,5 +60,4 @@ export function startScheduler() {
     void callDueReminders().catch(() => {});
     void expireStuckCalls().catch(() => {});
   }, EVERY_MS);
-  void read(() => null); // warm the store
 }

@@ -1,7 +1,7 @@
 import { appTools, appsSummary, runAppTool } from "@/lib/app-tools";
 import { chat, type ChatMessage, type ToolSpec } from "@/lib/llm";
 import { mailConfigured } from "@/lib/mail";
-import { newId, now, read, write, type Draft, type Task } from "@/lib/db";
+import { list, change, find, insert, newId, now, type Draft, type Task } from "@/lib/db";
 import { notifyUser } from "@/lib/phone";
 import { webSearch, formatResults } from "@/lib/search";
 
@@ -57,12 +57,11 @@ const TOOLS = {
 };
 
 async function context(userId: string) {
-  const { user, memories, reminders } = await read((d) => ({
-    user: d.users.find((u) => u.id === userId),
-    memories: d.memories.filter((m) => m.userId === userId).slice(-15),
-    // Only reminders still to come.
-    reminders: d.reminders.filter((r) => r.userId === userId && !r.calledAt).slice(-5),
-  }));
+  const [user, facts, upcoming] = await Promise.all([
+    find("users", { id: userId }), list("memories", { userId }), list("reminders", { userId }),
+  ]);
+  const memories = facts.slice(-15);
+  const reminders = upcoming.filter(r => !r.calledAt).slice(-5);
   const now = new Date().toLocaleString("en-IN", { timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
   return `You are Vardaan, a voice-first AI assistant that gets everyday tasks done.
 User: ${user?.name ?? "unknown"} (${user?.email ?? "-"}). Now: ${now}.
@@ -95,17 +94,13 @@ const clip = (text: string, max = 1500) => (text.length > max ? `${text.slice(0,
 
 async function saveMemory(userId: string, fact: string) {
   if (!fact) return "No fact given.";
-  await write((d) => {
-    d.memories.push({ id: newId(), userId, fact, createdAt: now() });
-  });
+  await insert("memories", { id: newId(), userId, fact, createdAt: now() });
   return "Saved.";
 }
 
 async function setReminder(userId: string, title: string, dueAt: string) {
   if (!title) return "No title given.";
-  await write((d) => {
-    d.reminders.push({ id: newId(), userId, title, dueAt: dueAt || undefined, createdAt: now() });
-  });
+  await insert("reminders", { id: newId(), userId, title, dueAt: dueAt || undefined, createdAt: now() });
   return "Reminder set.";
 }
 
@@ -160,9 +155,7 @@ export async function talk(userId: string, history: TalkTurn[]) {
         if (!request) result = "Describe the task.";
         else {
           const id = newId();
-          await write((d) => {
-            d.tasks.push({ id, userId, request, status: "planning", steps: [], answers: [], drafts: [], createdAt: now(), updatedAt: now() });
-          });
+          await insert("tasks", { id, userId, request, status: "planning", steps: [], answers: [], drafts: [], createdAt: now(), updatedAt: now() });
           startedTaskIds.push(id);
           result = "Task started in the background. Tell the user they can hang up and you'll call them back with the results.";
         }
@@ -173,19 +166,17 @@ export async function talk(userId: string, history: TalkTurn[]) {
           // Drafts from a conversation land in the task list for the user to approve.
           const lastUser = [...history].reverse().find((t) => t.role === "user")?.content ?? "Draft a message";
           const id = newId();
-          await write((d) => {
-            d.tasks.push({
-              id,
-              userId,
-              request: lastUser,
-              status: "needs_approval",
-              steps: ["Drafted during a call"],
-              answers: [],
-              drafts: [draft],
-              summary: "Drafted during your call. Review and approve to send.",
-              createdAt: now(),
-              updatedAt: now(),
-            });
+          await insert("tasks", {
+            id,
+            userId,
+            request: lastUser,
+            status: "needs_approval",
+            steps: ["Drafted during a call"],
+            answers: [],
+            drafts: [draft],
+            summary: "Drafted during your call. Review and approve to send.",
+            createdAt: now(),
+            updatedAt: now(),
           });
           createdTaskId = id;
           result = "Draft saved for the user to review and approve.";
@@ -206,9 +197,8 @@ const cancelled = (t: Task) => t.status === "failed" && t.error === "Cancelled b
 
 /** Apply a change to a task. Returns false (and changes nothing) if it's gone or was cancelled. */
 async function updateTask(id: string, patch: Partial<Task> | ((t: Task) => void)) {
-  return write((d) => {
-    const t = d.tasks.find((x) => x.id === id);
-    if (!t || cancelled(t)) return false;
+  return change("tasks", id, (t) => {
+    if (cancelled(t)) return false;
     if (typeof patch === "function") patch(t);
     else Object.assign(t, patch);
     t.updatedAt = now();
@@ -216,10 +206,13 @@ async function updateTask(id: string, patch: Partial<Task> | ((t: Task) => void)
   });
 }
 
-const isCancelled = (id: string) => read((d) => d.tasks.some((t) => t.id === id && cancelled(t)));
+async function isCancelled(id: string) {
+  const task = await find("tasks", { id });
+  return !task || cancelled(task);
+}
 
 export async function runTask(taskId: string) {
-  const task = await read((d) => d.tasks.find((t) => t.id === taskId));
+  const task = await find("tasks", { id: taskId });
   if (!task || cancelled(task)) return;
 
   if (!(await updateTask(taskId, { status: "working", question: undefined, error: undefined }))) return;
@@ -307,9 +300,8 @@ export async function runTask(taskId: string) {
 }
 
 async function finishTask(taskId: string, summary: string, callUser: boolean) {
-  const task = await write((d) => {
-    const t = d.tasks.find((x) => x.id === taskId);
-    if (!t || cancelled(t)) return null;
+  const task = await change("tasks", taskId, (t) => {
+    if (cancelled(t)) return null;
     t.summary = summary;
     t.status = t.drafts.some((x) => x.status === "draft") ? "needs_approval" : "done";
     t.updatedAt = now();
@@ -324,12 +316,7 @@ async function finishTask(taskId: string, summary: string, callUser: boolean) {
     try {
       const { startCall } = await import("@/lib/phone");
       const reason = `Task result: ${task.request.slice(0, 120)}`;
-      const callId = await startCall(task.userId, reason, taskId);
-      // Link the call to this task for dashboard display.
-      await write((d) => {
-        const c = d.calls.find((x) => x.id === callId);
-        if (c && !c.taskIds.includes(taskId)) c.taskIds.push(taskId);
-      });
+      await startCall(task.userId, reason, taskId);
       return; // The call delivers the result; skip the text notification.
     } catch {
       // Fall through to text notification if call fails.

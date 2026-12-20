@@ -1,4 +1,4 @@
-import { now, write } from "@/lib/db";
+import { change, now } from "@/lib/db";
 import { mailConfigured, sendEmail } from "@/lib/mail";
 
 type Who = { id: string; email: string };
@@ -9,13 +9,12 @@ type Who = { id: string; email: string };
  * message filled in.
  */
 export async function approveDraft(user: Who, taskId: string, draftId: string, editedBody?: string) {
-  const draft = await write((d) => {
-    const t = d.tasks.find((x) => x.id === taskId && x.userId === user.id);
-    const dr = t?.drafts.find((x) => x.id === draftId);
+  const draft = await change("tasks", taskId, (t) => {
+    const dr = t.drafts.find((x) => x.id === draftId);
     if (!dr || dr.status !== "draft") return null;
     if (editedBody) dr.body = editedBody.slice(0, 8000);
     return { ...dr };
-  });
+  }, user.id);
   if (!draft) return { error: "Draft not found.", notFound: true as const };
 
   let status: "sent" | "approved" | "failed" = "approved";
@@ -38,26 +37,24 @@ export async function approveDraft(user: Who, taskId: string, draftId: string, e
     error = err instanceof Error ? err.message : "Could not send.";
   }
 
-  await write((d) => {
-    const t = d.tasks.find((x) => x.id === taskId && x.userId === user.id);
-    const dr = t?.drafts.find((x) => x.id === draftId);
-    if (!t || !dr) return;
+  await change("tasks", taskId, (t) => {
+    const dr = t.drafts.find((x) => x.id === draftId);
+    if (!dr) return;
     dr.status = status;
     dr.error = error;
     if (t.status === "needs_approval" && !t.drafts.some((x) => x.status === "draft")) t.status = "done";
     t.updatedAt = now();
-  });
+  }, user.id);
 
   return { status, link, error };
 }
 
 export async function discardDraft(userId: string, taskId: string, draftId: string) {
-  return write((d) => {
-    const t = d.tasks.find((x) => x.id === taskId && x.userId === userId);
-    if (!t || !t.drafts.some((x) => x.id === draftId && x.status === "draft")) return false;
+  return change("tasks", taskId, (t) => {
+    if (!t.drafts.some((x) => x.id === draftId && x.status === "draft")) return false;
     t.drafts = t.drafts.filter((x) => x.id !== draftId);
     if (t.status === "needs_approval" && !t.drafts.some((x) => x.status === "draft")) t.status = "done";
     t.updatedAt = now();
     return true;
-  });
+  }, userId);
 }

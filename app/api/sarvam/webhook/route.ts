@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { newId, now, write, type CallLog } from "@/lib/db";
+import { change, find, insert, newId, now, type CallLog } from "@/lib/db";
 import { normalisePhone } from "@/lib/phone";
 import { OUTBOUND_STATUS, toTurns, validSarvamSecret } from "@/lib/sarvam-calls";
 
@@ -30,34 +30,12 @@ export async function POST(req: Request) {
   const ended = p.end_datetime || now();
   const callId = p.webhook_config?.metadata?.vardaan_call_id ?? p.metadata?.vardaan_call_id;
 
-  await write((d) => {
-    let c =
-      (callId ? d.calls.find((x) => x.id === callId) : undefined) ??
-      (p.attempt_id ? d.calls.find((x) => x.sarvamAttemptId === p.attempt_id) : undefined) ??
-      (p.interaction_id ? d.calls.find((x) => x.sarvamInteractionId === p.interaction_id) : undefined);
+  const existing =
+    (typeof callId === "string" ? await find("calls", { id: callId }) : undefined) ??
+    (p.attempt_id ? await find("calls", { sarvamAttemptId: p.attempt_id }) : undefined) ??
+    (p.interaction_id ? await find("calls", { sarvamInteractionId: p.interaction_id }) : undefined);
 
-    if (!c && !p.attempt_id) {
-      // An inbound call where the agent never asked Vardaan anything: log it if we know the caller.
-      const phone = normalisePhone(p.user_phone_number ?? "");
-      const user = phone ? d.users.find((u) => u.phone === phone) : undefined;
-      if (!user || !phone) return;
-      c = {
-        id: newId(),
-        userId: user.id,
-        direction: "inbound",
-        reason: "You called Vardaan",
-        phone,
-        status: "in-progress",
-        turns: [],
-        silences: 0,
-        taskIds: [],
-        startedAt: p.start_datetime || ended,
-        answeredAt: p.start_datetime || undefined,
-      };
-      d.calls.push(c);
-    }
-    if (!c) return;
-
+  function finish(c: CallLog) {
     const status: CallLog["status"] = p.status ? (OUTBOUND_STATUS[p.status] ?? "failed") : "completed";
     c.status = status;
     c.endedAt = ended;
@@ -69,7 +47,24 @@ export async function POST(req: Request) {
     // from tool calls, which only cover what reached Vardaan.
     const transcript = toTurns(p.interaction_transcript, ended);
     if (transcript.length >= c.turns.length) c.turns = transcript;
-  });
-
+  }
+  if (existing) {
+    await change("calls", existing.id, finish);
+  } else if (!p.attempt_id) {
+    const phone = normalisePhone(p.user_phone_number ?? "");
+    const user = phone && await find("users", { phone });
+    if (user && phone) {
+      const call: CallLog = {
+        id: newId(), userId: user.id, direction: "inbound", reason: "You called Vardaan",
+        phone, status: "in-progress", turns: [], silences: 0, taskIds: [],
+        startedAt: p.start_datetime || ended, answeredAt: p.start_datetime || undefined,
+      };
+      finish(call);
+      if (!(await insert("calls", call)) && p.interaction_id) {
+        const linked = await find("calls", { sarvamInteractionId: p.interaction_id });
+        if (linked) await change("calls", linked.id, finish);
+      }
+    }
+  }
   return NextResponse.json({ ok: true });
 }

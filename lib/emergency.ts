@@ -1,4 +1,4 @@
-import { newId, now, read, write } from "@/lib/db";
+import { find, insert, newId, now } from "@/lib/db";
 import { DEMO_USER_ID } from "@/lib/demo";
 import { canSendGmail, googleLinkFor, sendGmail, TIME_ZONE } from "@/lib/google";
 import { mailConfigured, sendEmail } from "@/lib/mail";
@@ -8,7 +8,7 @@ import { mailConfigured, sendEmail } from "@/lib/mail";
 // that's set up, otherwise from the user's own Gmail. Every alert is logged on the Messages page.
 
 export async function emergencyContact(userId: string) {
-  const u = await read((d) => d.users.find((x) => x.id === userId));
+  const u = await find("users", { id: userId });
   return u?.emergencyEmail ? { name: u.emergencyName || "", email: u.emergencyEmail } : null;
 }
 
@@ -21,7 +21,7 @@ export async function alertChannel(userId: string): Promise<"smtp" | "gmail" | n
 /** Email the emergency contact now. Returns a sentence for the agent; never throws. */
 export async function sendEmergencyAlert(userId: string, message: string) {
   if (userId === DEMO_USER_ID) return "The demo account can't send emergency alerts.";
-  const user = await read((d) => d.users.find((u) => u.id === userId));
+  const user = await find("users", { id: userId });
   if (!user) return "User not found.";
   if (!user.emergencyEmail) return "No emergency contact is saved. Ask the user to add one in Vardaan's Settings.";
   const text = message.trim() || "I need help. Please contact me as soon as you can.";
@@ -60,7 +60,7 @@ export async function sendEmergencyAlert(userId: string, message: string) {
     error = err instanceof Error ? err.message : "Could not send.";
   }
 
-  await write((d) => void d.messages.push({ id: newId(), userId, direction: "outbound", body: `🚨 Emergency email to ${contact}: ${text}`, status, error, createdAt: now() }));
+  await insert("messages", { id: newId(), userId, direction: "outbound", body: `🚨 Emergency email to ${contact}: ${text}`, status, error, createdAt: now() });
   console.log(`Emergency alert to ${to}: ${status}${error ? ` (${error})` : ""}`);
   return status === "sent"
     ? `Emergency email sent to ${contact}. Tell the user it's sent. If they are in danger, also tell them to call 112.`

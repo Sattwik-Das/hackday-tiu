@@ -1,4 +1,4 @@
-import { newId, now, read, write, type CallLog } from "@/lib/db";
+import { change, find, insert, newId, now, type CallLog } from "@/lib/db";
 import { DEMO_USER_ID } from "@/lib/demo";
 import { mailConfigured, sendEmail } from "@/lib/mail";
 import { placeSarvamCall, sarvamCallsConfigured } from "@/lib/sarvam-calls";
@@ -26,9 +26,9 @@ export function normalisePhone(input: string) {
 export async function startCall(userId: string, reason: string, taskId?: string) {
   if (userId === DEMO_USER_ID) throw new Error("The demo can't place calls. Create a free account to talk to Vardaan.");
   if (!sarvamCallsConfigured()) throw new Error("Phone calls aren't set up yet. Add your Sarvam settings and PUBLIC_URL to .env.local (see docs/SARVAM_SETUP.md).");
-  const user = await read((d) => d.users.find((u) => u.id === userId));
+  const user = await find("users", { id: userId });
   if (!user?.phone) throw new Error("Add your phone number in Settings first.");
-  if (taskId && !(await read((d) => d.tasks.some((t) => t.id === taskId && t.userId === userId)))) throw new Error("Task not found.");
+  if (taskId && !(await find("tasks", { id: taskId, userId }))) throw new Error("Task not found.");
 
   const call: CallLog = {
     id: newId(),
@@ -42,7 +42,7 @@ export async function startCall(userId: string, reason: string, taskId?: string)
     taskIds: taskId ? [taskId] : [],
     startedAt: now(),
   };
-  await write((d) => void d.calls.push(call));
+  await insert("calls", call);
 
   try {
     await updateCall(call.id, { sarvamAttemptId: await placeSarvamCall(call, user), status: "ringing" });
@@ -55,9 +55,7 @@ export async function startCall(userId: string, reason: string, taskId?: string)
 }
 
 export async function updateCall(id: string, patch: Partial<CallLog> | ((c: CallLog) => void)) {
-  return write((d) => {
-    const c = d.calls.find((x) => x.id === id);
-    if (!c) return null;
+  return change("calls", id, (c) => {
     if (typeof patch === "function") patch(c);
     else Object.assign(c, patch);
     return { ...c };
@@ -70,7 +68,7 @@ export async function updateCall(id: string, patch: Partial<CallLog> | ((c: Call
  */
 export async function notifyUser(userId: string, body: string) {
   if (userId === DEMO_USER_ID) return;
-  const user = await read((d) => d.users.find((u) => u.id === userId));
+  const user = await find("users", { id: userId });
   if (!user) return;
   let status: "sent" | "failed" = "sent";
   let error: string | undefined;
@@ -82,5 +80,5 @@ export async function notifyUser(userId: string, body: string) {
       error = err instanceof Error ? err.message : "Could not send.";
     }
   }
-  await write((d) => void d.messages.push({ id: newId(), userId, direction: "outbound", body, status, error, createdAt: now() }));
+  await insert("messages", { id: newId(), userId, direction: "outbound", body, status, error, createdAt: now() });
 }

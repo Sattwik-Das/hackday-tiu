@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { read, write, type GoogleLink } from "@/lib/db";
+import { change, find, type GoogleLink } from "@/lib/db";
 
 // Google Calendar and Gmail for the agent, over plain REST (no SDK).
 // The user links their Google account once from Settings (OAuth, /api/google/connect). Vardaan can
@@ -76,24 +76,22 @@ export async function linkGoogle(userId: string, code: string, redirect: string)
     scopes: (t.scope ?? "").split(" ").filter(Boolean),
     connectedAt: new Date().toISOString(),
   };
-  await write((d) => {
-    const u = d.users.find((x) => x.id === userId);
-    if (u) u.google = link;
+  await change("users", userId, (u) => {
+    u.google = link;
   });
   return link.email;
 }
 
 export async function unlinkGoogle(userId: string) {
-  const link = await read((d) => d.users.find((u) => u.id === userId)?.google);
+  const link = await googleLinkFor(userId);
   if (link) await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(link.refreshToken)}`, { method: "POST" }).catch(() => {});
-  await write((d) => {
-    const u = d.users.find((x) => x.id === userId);
-    if (u) delete u.google;
+  await change("users", userId, (u) => {
+    delete u.google;
   });
 }
 
 export async function googleLinkFor(userId: string) {
-  return read((d) => d.users.find((u) => u.id === userId)?.google ?? null);
+  return (await find("users", { id: userId }))?.google ?? null;
 }
 
 /** A valid access token for the user, refreshed if it's about to expire. Null if not linked. */
@@ -103,8 +101,8 @@ async function accessToken(userId: string) {
   if (link.expiresAt > Date.now() + 60_000) return link.accessToken;
   try {
     const t = await tokenRequest({ refresh_token: link.refreshToken, grant_type: "refresh_token" });
-    await write((d) => {
-      const g = d.users.find((u) => u.id === userId)?.google;
+    await change("users", userId, (u) => {
+      const g = u.google;
       if (g) {
         g.accessToken = t.access_token;
         g.expiresAt = Date.now() + t.expires_in * 1000;
@@ -113,7 +111,7 @@ async function accessToken(userId: string) {
     return t.access_token;
   } catch (err) {
     // Revoked, or a test-mode grant that expired after 7 days: the user has to connect again.
-    if (err instanceof GoogleError && err.code === "invalid_grant") await write((d) => void delete d.users.find((u) => u.id === userId)?.google);
+    if (err instanceof GoogleError && err.code === "invalid_grant") await change("users", userId, (u) => void delete u.google);
     throw new Error("Google access has expired. Ask the user to reconnect Google in Vardaan's Settings.");
   }
 }

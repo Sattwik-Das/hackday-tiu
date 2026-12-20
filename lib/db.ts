@@ -1,11 +1,8 @@
+import { database, usesD1 } from "@/lib/storage";
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import { DEMO_USER_ID, demoData } from "@/lib/demo";
-
-// A small JSON-file store for local development. Every write goes through one queue so
-// concurrent requests never overwrite each other. Swap this module for a hosted database
-// (Supabase, Neon or Turso all have free tiers) before deploying to a serverless host.
+import { DEMO_EMAIL, DEMO_USER_ID, demoData } from "@/lib/demo";
 
 export type User = {
   id: string;
@@ -159,13 +156,13 @@ function withoutDemo(data: Data): Data {
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Read the store. */
-export async function read<T>(fn: (data: Data) => T): Promise<T> {
+async function read<T>(fn: (data: Data) => T): Promise<T> {
   await queue;
   return fn(await load());
 }
 
 /** Read-modify-write the store atomically with respect to other writes. */
-export function write<T>(fn: (data: Data) => T): Promise<T> {
+function write<T>(fn: (data: Data) => T): Promise<T> {
   const run = queue.then(async () => {
     const data = await load();
     const result = fn(data);
@@ -181,3 +178,157 @@ export function write<T>(fn: (data: Data) => T): Promise<T> {
 
 export const newId = () => randomUUID();
 export const now = () => new Date().toISOString();
+
+type Table = keyof Data;
+type RecordOf<K extends Table> = Data[K][number];
+type Filter<K extends Table> = Partial<RecordOf<K>>;
+
+const jsonFields = new Set(["google", "steps", "answers", "drafts", "turns", "taskIds"]);
+const column = (key: string) => key === "google" ? "google_data" : key.replace(/[A-Z]/g, c => "_" + c.toLowerCase());
+type Value = string | number | null;
+type Row = Record<string, Value>;
+
+function encode(record: object): Row {
+  const row: Row = {};
+  for (const [key, value] of Object.entries(record)) {
+    row[column(key)] = value == null ? null : jsonFields.has(key) ? JSON.stringify(value) : value;
+  }
+  return row;
+}
+
+function decode<K extends Table>(row: Row): RecordOf<K> {
+  const obj: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(row)) {
+    if (value === null) continue;
+    const key = name === "google_data" ? "google" : name.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+    obj[key] = jsonFields.has(key) ? JSON.parse(String(value)) : value;
+  }
+  return obj as RecordOf<K>;
+}
+
+// Filters are built by server code. All request values are bound parameters.
+function where(row: Row) {
+  const keys = Object.keys(row);
+  if (!keys.length) throw new Error("Expected a scoped query");
+  return keys.map(key => key + " IS ?").join(" AND ");
+}
+
+function matches(record: object, filter: object) {
+  return Object.entries(filter).every(([key, value]) => Reflect.get(record, key) === value);
+}
+
+function demoRows<K extends Table>(table: K, filter: Filter<K>): RecordOf<K>[] {
+  const demo = demoData();
+  const rows = table === "users" ? [demo.user] : demo[table as Exclude<Table, "users">];
+  return rows.filter(item => matches(item, filter)) as RecordOf<K>[];
+}
+
+export async function list<K extends Table>(table: K, filter: Filter<K>): Promise<RecordOf<K>[]> {
+  if (!usesD1()) return read(d => (d[table] as RecordOf<K>[]).filter(item => matches(item, filter)));
+  const params = encode(filter);
+  const { results } = await database().prepare(
+    `SELECT * FROM ${table} WHERE ${where(params)} ORDER BY rowid`
+  ).bind(...Object.values(params)).all<Row>();
+  const rows = results.map(row => decode<K>(row));
+  if ((!rows.length && table === "users") || ("userId" in filter && filter.userId === DEMO_USER_ID)) {
+    rows.push(...demoRows(table, filter));
+  }
+  return rows;
+}
+
+export async function find<K extends Table>(table: K, filter: Filter<K>) {
+  return (await list(table, filter))[0] as RecordOf<K> | undefined;
+}
+
+export async function insert<K extends Table>(table: K, record: RecordOf<K>): Promise<boolean> {
+  if (record.id === DEMO_USER_ID || ("userId" in record && record.userId === DEMO_USER_ID)) return false;
+  if (!usesD1()) return write(d => {
+    if ("email" in record && d.users.some(u => u.email === record.email)) return false;
+    (d[table] as RecordOf<K>[]).push(record);
+    return true;
+  });
+  if ("email" in record && record.email === DEMO_EMAIL) return false;
+  const row = encode(record);
+  const keys = Object.keys(row);
+  const conflict = table === "users" || table === "calls" ? " ON CONFLICT DO NOTHING" : "";
+  const result = await database().prepare(
+    `INSERT INTO ${table} (${keys.join(",")}) VALUES (${keys.map(() => "?").join(",")})${conflict}`
+  ).bind(...Object.values(row)).run();
+  return result.meta.changes === 1;
+}
+
+// A Worker can race another Worker when appending a turn or approving a draft.
+// Compare the original row before updating. Re-read and replay only synchronous,
+// side-effect-free mutations if another request won the race.
+export async function change<K extends Table, T>(
+  table: K, id: string, mutate: (item: RecordOf<K>) => T, owner?: string,
+): Promise<T | undefined> {
+  if (id === DEMO_USER_ID || owner === DEMO_USER_ID) return;
+  const filter = owner === undefined ? { id } : { id, userId: owner };
+  if (!usesD1()) return write(d => {
+    const item = (d[table] as RecordOf<K>[]).find(row => matches(row, filter));
+    if (item) return mutate(item);
+  });
+  const db = database();
+  const params = encode(filter);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const original = await db.prepare(`SELECT * FROM ${table} WHERE ${where(params)}`)
+      .bind(...Object.values(params)).first<Row>();
+    if (!original) return;
+    const item = decode<K>(original);
+    const result = mutate(item);
+    const next = encode(item);
+    const keys = Object.keys(original).filter(k => k !== "id" && (next[k] ?? null) !== original[k]);
+    if (!keys.length) return result;
+    const updated = await db.prepare(
+      `UPDATE ${table} SET ${keys.map(k => k + " = ?").join(",")} WHERE ${where(original)}`
+    ).bind(...keys.map(k => next[k] ?? null), ...Object.values(original)).run();
+    if (updated.meta.changes === 1) return result;
+  }
+  throw new Error("Concurrent updates prevented saving " + table);
+}
+
+export async function remove(table: "memories" | "reminders", id: string, userId: string) {
+  if (!usesD1()) return write(d => {
+    const rows = d[table];
+    const index = rows.findIndex(row => row.id === id && row.userId === userId);
+    if (index >= 0) rows.splice(index, 1);
+  });
+  await database().prepare(`DELETE FROM ${table} WHERE id = ? AND user_id = ?`).bind(id, userId).run();
+}
+
+// Status polling needs only the state of active tasks and calls.
+export async function activeStatuses(userId: string) {
+  if (!usesD1() || userId === DEMO_USER_ID) {
+    const [tasks, calls] = await Promise.all([list("tasks", { userId }), list("calls", { userId })]);
+    return {
+      activeTasks: tasks.filter(t => ["planning", "working"].includes(t.status)),
+      activeCalls: calls.filter(c => ["queued", "ringing", "in-progress"].includes(c.status)),
+    };
+  }
+  const db = database();
+  const [tasks, calls] = await db.batch<{ status: string }>([
+    db.prepare("SELECT status FROM tasks WHERE user_id = ? AND status IN ('planning','working')").bind(userId),
+    db.prepare("SELECT status FROM calls WHERE user_id = ? AND status IN ('queued','ringing','in-progress') ORDER BY rowid").bind(userId),
+  ]);
+  return { activeTasks: tasks.results, activeCalls: calls.results };
+}
+
+export async function activeCalls(userId?: string) {
+  if (!usesD1()) return read(d => d.calls.filter(c => (!userId || c.userId === userId)
+    && ["queued", "ringing", "in-progress"].includes(c.status)));
+  const query = database().prepare(
+    "SELECT * FROM calls WHERE status IN ('queued','ringing','in-progress')" +
+    (userId ? " AND user_id = ?" : "") + " ORDER BY rowid"
+  );
+  const { results } = await (userId ? query.bind(userId) : query).all<Row>();
+  return results.map(row => decode<"calls">(row));
+}
+
+export async function dueReminders(at: string) {
+  if (!usesD1()) return read(d => d.reminders.filter(r => r.dueAt && !r.calledAt && Date.parse(r.dueAt) <= Date.parse(at)));
+  const { results } = await database().prepare(
+    "SELECT * FROM reminders WHERE called_at IS NULL AND due_at <= ? ORDER BY due_at"
+  ).bind(at).all<Row>();
+  return results.map(row => decode<"reminders">(row));
+}

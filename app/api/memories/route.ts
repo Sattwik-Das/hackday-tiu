@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { newId, now, write } from "@/lib/db";
+import { insert, newId, now } from "@/lib/db";
 
 // Teach Vardaan something directly from the dashboard.
 export async function POST(req: Request) {
@@ -10,6 +10,6 @@ export async function POST(req: Request) {
   const fact = typeof body?.fact === "string" ? body.fact.trim().slice(0, 300) : "";
   if (!fact) return NextResponse.json({ error: "Write something for Vardaan to remember." }, { status: 400 });
   const memory = { id: newId(), userId: user.id, fact, createdAt: now() };
-  await write((d) => void d.memories.push(memory));
+  await insert("memories", memory);
   return NextResponse.json(memory);
 }

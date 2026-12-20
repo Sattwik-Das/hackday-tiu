@@ -1,9 +1,10 @@
+import { usesD1 } from "@/lib/storage";
 import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "fs";
 import path from "path";
 import { promisify } from "util";
 import { cookies } from "next/headers";
-import { read, type User } from "@/lib/db";
+import { find, type User } from "@/lib/db";
 
 const scrypt = promisify(scryptCb) as (password: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
@@ -12,12 +13,12 @@ const SESSION_DAYS = 30;
 
 // The signing secret comes from AUTH_SECRET. Running locally without one, a random secret is
 // generated once and kept in data/auth-secret so sessions survive restarts. Hosted
-// deployments (Vercel) must set AUTH_SECRET.
+// deployments (Workers or Vercel) must set AUTH_SECRET.
 let cachedSecret: string | undefined;
 function secret() {
   if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
   if (cachedSecret) return cachedSecret;
-  if (process.env.VERCEL) throw new Error("AUTH_SECRET is not set");
+  if (usesD1() || process.env.VERCEL) throw new Error("AUTH_SECRET is not set");
   const file = path.join(process.cwd(), "data", "auth-secret");
   try {
     cachedSecret = readFileSync(file, "utf8").trim();
@@ -81,7 +82,7 @@ export type PublicUser = Pick<User, "id" | "name" | "email">;
 export async function getCurrentUser(): Promise<PublicUser | null> {
   const userId = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
   if (!userId) return null;
-  const user = await read((d) => d.users.find((u) => u.id === userId));
+  const user = await find("users", { id: userId });
   return user ? { id: user.id, name: user.name, email: user.email } : null;
 }
 

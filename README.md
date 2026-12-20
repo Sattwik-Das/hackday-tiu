@@ -123,7 +123,7 @@ automatically if one is out of credit or fails.
 | Web search | Tavily or Brave, with a DuckDuckGo fallback that needs no key |
 | Integrations | Google Calendar and Gmail (OAuth), SMTP email |
 | Auth | HMAC-signed session cookies, scrypt password hashing |
-| Storage | JSON file store for local development (`data/db.json`) |
+| Storage | Cloudflare D1 on Workers, JSON for local development (`data/db.json`) |
 | Tunnel | ngrok, so Sarvam can reach your local machine |
 
 ---
@@ -248,7 +248,7 @@ lib/
   search.ts                Web search (Tavily, Brave, DuckDuckGo)
   google.ts                Google OAuth, Calendar and Gmail
   scheduler.ts             Reminder calls and clean-up of stuck calls
-  db.ts                    JSON file store
+  db.ts                    D1 queries and local JSON storage
   auth.ts                  Sessions and password hashing
   mail.ts, drafts.ts       Email sending and draft approval
 scripts/
@@ -290,6 +290,41 @@ All routes are under `/api` and need a signed-in session unless noted.
 
 ## Deployment
 
+### Cloudflare Workers and D1
+
+The backend uses the `DB` binding for users, tasks, memories, reminders, calls and
+messages. Demo records stay in memory. `npm run dev` and `npm start` still use
+`data/db.json` on Node.js. Existing JSON data is never uploaded automatically.
+The separate waitlist endpoint still uses its local file.
+
+1. Install dependencies with `npm ci` using Node 24. Check the Worker name,
+   self-reference and D1 database ID in `wrangler.jsonc` against the target account.
+2. For local testing run `npm run test:d1`. To test the packaged Worker, run
+   `npm run build:worker` followed by `npm run test:worker`. These tests use
+   isolated local D1 databases. For interactive preview, set a local
+   `AUTH_SECRET` in the ignored `.dev.vars` file, run
+   `npx wrangler d1 migrations apply vardaan-db --local`, then `npm run preview`.
+3. Apply `migrations/0001_vardaan.sql` to the intended database. With Wrangler,
+   use `npx wrangler d1 migrations apply vardaan-db --remote` after checking
+   the account. The migration keeps existing tables and rows, adding missing
+   tables and indexes. Check existing columns if you created tables manually.
+   Resolve any duplicate phone numbers or Sarvam interaction IDs before creating
+   their unique indexes.
+4. In Worker settings, set a stable random `AUTH_SECRET` as a secret before
+   signup. Configure the AI and telephony settings above for the services in
+   use. Keep secrets out of source control. Set `PUBLIC_URL` to the Worker URL.
+5. Workers Builds can use `npm run build` and `npx wrangler deploy`.
+   The build script detects `WORKERS_CI=1` and generates the OpenNext bundle.
+   Outside that environment use `npm run build:worker` to generate it.
+6. After release, verify `/api/health` returns HTTP 200 with
+   `services.storage` equal to `d1` and `services.auth` equal to `configured`.
+   Register a test user, save a memory and verify it after logging in again.
+
+D1 stores reminders. Timed phone calls still require a scheduled handler on
+Workers. Only the local Node server starts the polling timer.
+
+### Vercel
+
 The app deploys to [Vercel](https://vercel.com) as-is: import the repository, add the environment
 variables, and set `NEXT_PUBLIC_SITE_URL` and `PUBLIC_URL` to your domain. Then point the Sarvam
 tool and webhook at that domain.
@@ -320,7 +355,7 @@ Before running it for real users, two pieces need production replacements:
 - Vardaan calls a business on your behalf, for example to book a table or an appointment
 - Results and approvals over SMS and WhatsApp
 - Nearby places and directions
-- Hosted database and scheduled jobs for production
+- Scheduled jobs for production
 
 ---
 

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { read, write } from "@/lib/db";
+import { change, find } from "@/lib/db";
 import { normalisePhone, startCall } from "@/lib/phone";
 
 // "Call me": Vardaan rings the user's phone. Triggered from the dashboard (logged-in user), or from
@@ -23,12 +23,13 @@ async function terminalUser(req: Request) {
   const { phone, email } = (await req.json().catch(() => ({}))) as { phone?: string; email?: string };
   const wanted = normalisePhone(phone ?? "");
   if (!wanted) return null;
-  const linked = await read((d) => d.users.find((u) => u.phone === wanted) ?? null);
+  const linked = await find("users", { phone: wanted });
   if (linked || !email) return linked;
   // First run: save this number on the account with that email, so calls and texts reach it.
-  return write((d) => {
-    const u = d.users.find((x) => x.email === email.trim().toLowerCase());
-    if (u) u.phone = wanted;
-    return u ?? null;
+  const user = await find("users", { email: email.trim().toLowerCase() });
+  if (!user) return null;
+  return change("users", user.id, (u) => {
+    u.phone = wanted;
+    return u;
   });
 }

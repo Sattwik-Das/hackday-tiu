@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSessionToken, EMAIL_RE, hashPassword, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth";
-import { newId, now, write } from "@/lib/db";
+import { insert, newId, now } from "@/lib/db";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -15,14 +15,11 @@ export async function POST(req: Request) {
 
   const passwordHash = await hashPassword(password);
   const id = newId();
-  const created = await write((d) => {
-    if (d.users.some((u) => u.email === email)) return false;
-    d.users.push({ id, name, email, passwordHash, createdAt: now() });
-    return true;
-  });
+  // Check the session secret before persisting a new account.
+  const { token, expires } = createSessionToken(id);
+  const created = await insert("users", { id, name, email, passwordHash, createdAt: now() });
   if (!created) return NextResponse.json({ error: "An account with this email already exists. Try logging in." }, { status: 409 });
 
-  const { token, expires } = createSessionToken(id);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(req, expires));
   return res;
